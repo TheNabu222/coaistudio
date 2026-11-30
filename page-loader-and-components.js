@@ -551,35 +551,17 @@ function createComponentLibraryModal() {
 }
 
 function enhanceElementSelection() {
-    // Add save component button to properties panel
-    const checkAndAddButton = setInterval(() => {
-        const sidebar = document.querySelector('.sidebar');
-        if (sidebar && !document.getElementById('save-component-btn')) {
-            const panel = document.getElementById('properties-panel');
-            if (panel) {
-                const btn = document.createElement('button');
-                btn.id = 'save-component-btn';
-                btn.className = 'big-button purple';
-                btn.innerHTML = '💾 Save as Component';
-                btn.style.width = '100%';
-                btn.style.marginTop = '15px';
-                btn.addEventListener('click', saveSelectedComponent);
-
-                // Insert at top of properties panel
-                panel.insertBefore(btn, panel.firstChild);
-                clearInterval(checkAndAddButton);
-            }
-        }
-    }, 500);
+    // Expose saveSelectedComponent for the unified inspector Props tab (avoids duplicate injected buttons)
+    window.saveSelectedComponent = saveSelectedComponent;
 }
 
 function saveSelectedComponent() {
-    const doc = getCanvasDoc && getCanvasDoc();
+    const doc = window.getCanvasDoc && window.getCanvasDoc();
     if (!doc) return;
 
-    const selected = doc.querySelector('.selected');
+    const selected = window.selectedEl || doc.querySelector('.selected');
     if (!selected) {
-        alert('Please select an element first!');
+        if (window.updateStatus) window.updateStatus('Select an element first to save as component');
         return;
     }
 

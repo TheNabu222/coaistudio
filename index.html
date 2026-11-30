@@ -74,7 +74,19 @@
         }
         body.light-mode .tool-item { color: #2d3436; }
         body.light-mode .tool-label { color: #2d3436; }
-        body.light-mode .prop-group summary { color: #2d3436; background: rgba(0,0,0,0.05); }
+        body.light-mode .prop-group summary,
+        body.light-mode .insp-drawer summary { color: #2d3436; background: rgba(0,0,0,0.04); }
+        body.light-mode .inspector-context-bar { background: rgba(0,0,0,0.03); border-bottom-color: rgba(0,0,0,0.1); }
+        body.light-mode .seg-group { background: rgba(0,0,0,0.05); border-color: rgba(0,0,0,0.12); }
+        body.light-mode .seg-btn { color: #2d3436; }
+        body.light-mode .seg-btn:hover { background: rgba(0,0,0,0.06); }
+        body.light-mode .seg-btn.active { background: #1e293b; color: #ffffff; }
+        body.light-mode .color-field { background: #ffffff; border-color: #b2bec3; }
+        body.light-mode .color-field input[type="text"] { color: #2d3436; }
+        body.light-mode .ctx-icon-btn { color: #2d3436; border-color: rgba(0,0,0,0.12); background: rgba(255,255,255,0.6); }
+        body.light-mode .ctx-icon-btn:hover { background: #ffffff; }
+        body.light-mode .layer-row:hover { background: rgba(0,0,0,0.05); }
+        body.light-mode .layer-row.selected { background: rgba(0, 140, 180, 0.12); border-color: rgba(0, 140, 180, 0.4); }
         body.light-mode .logo { text-shadow: 0 0 10px var(--magenta); }
         body.light-mode .btn { color: #2d3436; border-color: rgba(0,0,0,0.2); background: rgba(255,255,255,0.5); }
         body.light-mode .btn:hover { background: #fff; }
@@ -121,8 +133,8 @@
            ============================================ */
         .editor-wrapper {
             display: grid;
-            grid-template-columns: 280px 1fr 400px; /* Wider Sidebars */
-            grid-template-rows: 64px 1fr 36px;
+            grid-template-columns: 220px 1fr 288px; /* Unified inspector width */
+            grid-template-rows: auto 1fr 24px;
             grid-template-areas:
                 "toolbar toolbar toolbar"
                 "toolbox canvas sidebar"
@@ -130,6 +142,10 @@
             height: 100vh;
             gap: 0;
             transition: all 0.3s ease;
+        }
+        
+        .editor-wrapper > * {
+            min-width: 0;
         }
 
         /* Preview / Flow Mode Styles */
@@ -186,12 +202,14 @@
             .sidebar {
                 display: none; /* Hide sidebar on mobile by default */
                 position: fixed;
-                top: 60px; bottom: 0; right: 0; width: 85%; max-width: 300px;
+                top: 60px; bottom: 0; right: 0; width: 88%; max-width: 320px;
                 z-index: 100;
                 border-left: 1px solid var(--magenta);
                 box-shadow: -5px 0 20px rgba(0,0,0,0.5);
             }
             .sidebar.active { display: flex; }
+            #sidebar-mobile-close { display: inline-flex !important; }
+            #toggle-sidebar-btn { display: inline-flex !important; }
             
             .toolbox {
                 flex-direction: row;
@@ -223,11 +241,30 @@
             border-bottom: 1px solid var(--glass-border);
             display: flex;
             align-items: center;
-            padding: 0 20px;
-            gap: 12px;
+            padding: 8px 16px;
+            gap: 8px;
             z-index: 10;
             box-shadow: 0 4px 30px rgba(0,0,0,0.3);
-            overflow-x: auto; /* Allow scrolling for buttons on mobile */
+            overflow-x: auto;
+            flex-wrap: nowrap;
+        }
+        .toolbar::-webkit-scrollbar {
+            height: 4px;
+        }
+        .toolbar::-webkit-scrollbar-thumb {
+            background: rgba(255,255,255,0.15);
+            border-radius: 4px;
+        }
+        .toolbar::-webkit-scrollbar-track {
+            background: transparent;
+        }
+        
+        .toolbar-divider {
+            width: 1px;
+            height: 24px;
+            background: var(--glass-border);
+            margin: 0 4px;
+            flex-shrink: 0;
         }
 
         .logo {
@@ -243,28 +280,28 @@
         /* Glossy Buttons */
         .btn, .big-button {
             background: rgba(255,255,255,0.05);
-            border: 1px solid var(--glass-border);
-            border-radius: 20px;
-            padding: 8px 16px;
+            border: 1px solid rgba(255,255,255,0.1);
+            border-radius: 6px;
+            padding: 5px 10px;
             color: var(--text-main);
-            font-weight: 700;
-            font-size: 13px;
+            font-weight: 500;
+            font-size: 11px;
             cursor: pointer;
-            transition: all 0.2s cubic-bezier(0.25, 0.46, 0.45, 0.94);
+            transition: all 0.15s ease;
             position: relative;
-            overflow: hidden;
-            box-shadow: 0 4px 6px rgba(0,0,0,0.1);
             display: inline-flex;
             align-items: center;
             justify-content: center;
             gap: 6px;
             white-space: nowrap;
+            flex-shrink: 0;
+            box-shadow: 0 1px 2px rgba(0,0,0,0.2);
         }
         
         .btn:hover, .big-button:hover {
-            transform: translateY(-2px);
-            box-shadow: 0 6px 12px rgba(0,0,0,0.2), 0 0 15px rgba(255,255,255,0.1);
-            border-color: var(--text-main);
+            background: rgba(255,255,255,0.1);
+            border-color: rgba(255,255,255,0.2);
+            transform: translateY(-1px);
         }
         
         .btn:disabled {
@@ -302,52 +339,53 @@
             background: var(--panel-bg);
             border-right: 1px solid var(--glass-border);
             overflow-y: auto;
-            padding: 15px;
+            padding: 10px;
             display: flex;
             flex-direction: column;
-            gap: 15px;
+            gap: 10px;
             backdrop-filter: blur(10px);
         }
 
         .tool-category {
             color: var(--text-dim);
-            font-size: 13px;
+            font-size: 11px;
             text-transform: uppercase;
             letter-spacing: 1px;
-            margin-bottom: 12px;
-            font-weight: 900;
+            margin-bottom: 8px;
+            font-weight: 700;
+            opacity: 0.7;
         }
 
         .tool-grid {
             display: grid;
-            grid-template-columns: 1fr 1fr;
-            gap: 8px;
+            grid-template-columns: 1fr;
+            gap: 4px;
         }
 
         .tool-item {
-            background: var(--glass-bg);
-            border: 1px solid var(--glass-border);
-            border-radius: 8px;
-            padding: 16px 8px;
-            text-align: center;
+            background: rgba(255,255,255,0.03);
+            border: 1px solid transparent;
+            border-radius: 4px;
+            padding: 6px 8px;
+            text-align: left;
             cursor: grab;
-            transition: all 0.2s;
+            transition: all 0.15s;
             display: flex;
-            flex-direction: column;
+            flex-direction: row;
             align-items: center;
-            gap: 8px;
+            gap: 10px;
             color: var(--text-main);
         }
         
         .tool-item:hover {
-            background: rgba(255,255,255,0.1);
-            border-color: var(--cyan);
-            box-shadow: 0 0 10px rgba(0, 240, 255, 0.2);
-            cursor: pointer;
+            background: rgba(255,255,255,0.08);
+            border-color: rgba(255,255,255,0.1);
+            box-shadow: none;
+            transform: none;
         }
 
-        .tool-icon { font-size: 24px; margin-bottom: 2px; }
-        .tool-label { font-size: 12px; }
+        .tool-icon { font-size: 16px; margin: 0; }
+        .tool-label { font-size: 11px; font-weight: 500; }
 
         /* ============================================
            CANVAS (CENTER)
@@ -512,7 +550,7 @@
 
 
         /* ============================================
-           INSPECTOR (RIGHT) - FRUTIGER AERO / MCBLING
+           UNIFIED INSPECTOR (RIGHT)
            ============================================ */
         .sidebar {
             grid-area: sidebar;
@@ -524,61 +562,238 @@
             overflow: hidden;
         }
 
+        /* Pinned Selection Context Bar */
+        .inspector-context-bar {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 6px;
+            padding: 8px 12px;
+            background: rgba(0, 0, 0, 0.25);
+            border-bottom: 1px solid var(--glass-border);
+            min-height: 38px;
+            flex-shrink: 0;
+        }
+
+        .inspector-identity {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            min-width: 0;
+            flex: 1;
+        }
+
+        .inspector-tag-name {
+            font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+            font-size: 11px;
+            font-weight: 600;
+            color: var(--cyan);
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+
+        .inspector-sub-label {
+            font-size: 11px;
+            color: var(--text-dim);
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+
+        .inspector-quick-actions {
+            display: flex;
+            align-items: center;
+            gap: 3px;
+            flex-shrink: 0;
+        }
+
+        .ctx-icon-btn {
+            background: rgba(255, 255, 255, 0.04);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            color: var(--text-main);
+            border-radius: 4px;
+            width: 24px;
+            height: 24px;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 11px;
+            cursor: pointer;
+            transition: background 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+            flex-shrink: 0;
+            padding: 0;
+        }
+
+        .ctx-icon-btn:hover {
+            background: rgba(255, 255, 255, 0.12);
+            border-color: var(--cyan);
+            color: var(--cyan);
+        }
+
+        .ctx-icon-btn.danger:hover {
+            background: rgba(255, 56, 96, 0.2);
+            border-color: #ff3860;
+            color: #ff3860;
+        }
+
         .sidebar-header {
             display: flex;
+            align-items: stretch;
             border-bottom: 1px solid var(--glass-border);
+            background: rgba(0, 0, 0, 0.15);
+            flex-shrink: 0;
         }
 
         .tab-btn {
             flex: 1;
             background: transparent;
             border: none;
-            padding: 10px 5px;
+            padding: 9px 4px;
             color: var(--text-dim);
-            font-weight: bold;
+            font-weight: 600;
             cursor: pointer;
             font-size: 11px;
-            text-transform: uppercase;
-            transition: 0.2s;
+            letter-spacing: 0.3px;
+            transition: color 0.15s ease, background 0.15s ease, border-color 0.15s ease;
             border-bottom: 2px solid transparent;
+            white-space: nowrap;
+            flex-shrink: 0;
+            text-align: center;
         }
-        
+
+        .tab-btn:hover {
+            color: var(--text-main);
+            background: rgba(255, 255, 255, 0.03);
+        }
+
         .tab-btn.active {
             color: var(--cyan);
             border-bottom: 2px solid var(--cyan);
-            background: linear-gradient(to bottom, transparent, rgba(0, 240, 255, 0.05));
-            text-shadow: 0 0 8px rgba(0, 240, 255, 0.5);
+            background: linear-gradient(to bottom, transparent, rgba(0, 240, 255, 0.08));
+        }
+
+        #sidebar-mobile-close {
+            display: none;
+            flex: 0 0 34px;
+            align-items: center;
+            justify-content: center;
         }
 
         .sidebar-content {
             flex: 1;
             overflow-y: auto;
-            padding: 15px;
+            padding: 12px;
         }
-        
-        /* Accordion Group */
+
+        .empty-state {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            text-align: center;
+            padding: 28px 16px;
+            gap: 10px;
+        }
+
+        /* Clean Flat Inspector Sections (Priority-First, No Nested Cards) */
+        .insp-section {
+            padding-bottom: 14px;
+            margin-bottom: 14px;
+            border-bottom: 1px solid var(--glass-border);
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+
+        .insp-section:last-child {
+            border-bottom: none;
+            margin-bottom: 0;
+            padding-bottom: 6px;
+        }
+
+        .insp-section-head {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 8px;
+        }
+
+        .insp-section-title {
+            font-size: 11px;
+            font-weight: 700;
+            color: var(--text-main);
+            letter-spacing: 0.3px;
+        }
+
+        .insp-section-hint {
+            font-size: 10px;
+            color: var(--text-dim);
+            font-variant-numeric: tabular-nums;
+        }
+
+        /* Real Collapsible Secondary Drawers */
+        .insp-drawer {
+            border: 1px solid var(--glass-border);
+            border-radius: 6px;
+            background: rgba(255, 255, 255, 0.02);
+            margin-bottom: 8px;
+            overflow: hidden;
+        }
+
+        .insp-drawer summary {
+            padding: 8px 10px;
+            cursor: pointer;
+            list-style: none;
+            font-weight: 600;
+            font-size: 11px;
+            color: var(--text-dim);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            user-select: none;
+            transition: color 0.15s ease, background 0.15s ease;
+        }
+
+        .insp-drawer summary:hover {
+            color: var(--text-main);
+            background: rgba(255, 255, 255, 0.04);
+        }
+
+        .insp-drawer[open] summary {
+            color: var(--cyan);
+            border-bottom: 1px solid var(--glass-border);
+        }
+
+        .insp-drawer summary::-webkit-details-marker { display: none; }
+        .insp-drawer summary::after { content: '+'; font-size: 13px; line-height: 1; opacity: 0.7; }
+        .insp-drawer[open] summary::after { content: '−'; }
+
+        .insp-drawer-body {
+            padding: 10px;
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+
+        /* Accordion Group (kept for Modals) */
         .prop-group {
             margin-bottom: 10px;
             border: 1px solid var(--glass-border);
             border-radius: 8px;
             background: var(--glass-bg);
             overflow: hidden;
-            transition: all 0.3s ease;
-        }
-        
-        .prop-group[open] {
-            border-color: var(--glass-border);
-            box-shadow: 0 4px 15px rgba(0,0,0,0.1);
+            transition: all 0.2s ease;
         }
 
         .prop-group summary {
-            padding: 12px 16px;
+            padding: 10px 14px;
             cursor: pointer;
             list-style: none;
             font-weight: 700;
-            font-size: 13px;
+            font-size: 11px;
             text-transform: uppercase;
-            letter-spacing: 1px;
+            letter-spacing: 0.8px;
             color: var(--magenta);
             display: flex;
             justify-content: space-between;
@@ -586,56 +801,290 @@
             background: rgba(0,0,0,0.2);
             border-bottom: 1px solid transparent;
         }
-        
+
         .prop-group[open] summary {
             border-bottom: 1px solid var(--glass-border);
         }
 
         .prop-group summary::-webkit-details-marker { display: none; }
         .prop-group summary::after { content: '+'; font-size: 14px; }
-        .prop-group[open] summary::after { content: '-'; }
+        .prop-group[open] summary::after { content: '−'; }
 
         .prop-body {
-            padding: 16px;
+            padding: 12px 14px;
             display: flex;
             flex-direction: column;
-            gap: 14px;
+            gap: 12px;
         }
 
         /* Controls */
         .control-row {
             display: flex;
             flex-direction: column;
-            gap: 6px;
+            gap: 4px;
+            min-width: 0;
         }
-        
-        /* New Layout Grids for Sidebar */
-        .control-grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
-        .control-grid-3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 8px; }
+
+        .control-grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+        .control-grid-3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 6px; }
 
         .label-row {
             display: flex;
             justify-content: space-between;
             align-items: center;
+            gap: 6px;
         }
 
         .prop-label {
-            font-size: 12px;
-            font-weight: 700;
-            color: var(--cyan);
-            text-transform: uppercase;
+            font-size: 11px;
+            font-weight: 600;
+            color: var(--text-dim);
         }
-        
+
         .prop-unit {
-             font-size: 11px; 
-             color: var(--text-dim); 
-             margin-left: 5px;
+            font-size: 10px;
+            color: var(--text-dim);
+            margin-left: 4px;
         }
 
         .prop-val-display {
-            font-size: 12px;
+            font-size: 11px;
             color: var(--text-dim);
-            font-family: monospace;
+            font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+            font-variant-numeric: tabular-nums;
+        }
+
+        /* Segmented Control Buttons (Format / Align / Quick Display) */
+        .seg-group {
+            display: flex;
+            align-items: stretch;
+            background: rgba(0, 0, 0, 0.28);
+            border: 1px solid var(--glass-border);
+            border-radius: 6px;
+            padding: 2px;
+            gap: 2px;
+        }
+
+        .seg-btn {
+            flex: 1;
+            background: transparent;
+            border: none;
+            color: var(--text-dim);
+            font-size: 11px;
+            font-weight: 600;
+            padding: 5px 4px;
+            border-radius: 4px;
+            cursor: pointer;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            transition: background 0.15s ease, color 0.15s ease;
+            white-space: nowrap;
+        }
+
+        .seg-btn:hover {
+            color: var(--text-main);
+            background: rgba(255, 255, 255, 0.08);
+        }
+
+        .seg-btn.active {
+            background: var(--cyan);
+            color: #090d16;
+        }
+
+        /* Unified Rectangular Color Field (Dark & Light Mode Safe) */
+        .color-field {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            background: rgba(0, 0, 0, 0.3);
+            border: 1px solid var(--glass-border);
+            border-radius: 6px;
+            padding: 3px 6px;
+            min-width: 0;
+        }
+
+        .color-field input[type="color"] {
+            width: 20px;
+            height: 20px;
+            border-radius: 4px;
+            flex-shrink: 0;
+        }
+
+        .color-field input[type="color"]::-webkit-color-swatch {
+            border-radius: 3px;
+            border: 1px solid rgba(255, 255, 255, 0.35);
+        }
+
+        .color-field input[type="text"] {
+            flex: 1;
+            min-width: 0;
+            border: none;
+            background: transparent;
+            padding: 2px 4px;
+            font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+            font-size: 11px;
+            color: var(--text-main);
+        }
+
+        .color-field input[type="text"]:focus {
+            box-shadow: none;
+            background: transparent;
+        }
+
+        .color-clear-btn {
+            background: transparent;
+            border: none;
+            color: var(--text-dim);
+            cursor: pointer;
+            font-size: 11px;
+            padding: 2px 4px;
+            border-radius: 3px;
+            flex-shrink: 0;
+        }
+
+        .color-clear-btn:hover {
+            color: #ff3860;
+            background: rgba(255, 56, 96, 0.12);
+        }
+
+        /* Layer Tree Rows */
+        .layer-tree {
+            display: flex;
+            flex-direction: column;
+            gap: 2px;
+        }
+
+        .layer-row {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 6px;
+            padding: 6px 8px;
+            border-radius: 5px;
+            border: 1px solid transparent;
+            cursor: pointer;
+            font-size: 11px;
+            color: var(--text-main);
+            transition: background 0.12s ease, border-color 0.12s ease;
+        }
+
+        .layer-row:hover {
+            background: rgba(255, 255, 255, 0.06);
+        }
+
+        .layer-row.selected {
+            background: rgba(0, 240, 255, 0.12);
+            border-color: rgba(0, 240, 255, 0.45);
+        }
+
+        .layer-row.is-hidden {
+            opacity: 0.45;
+        }
+
+        .layer-label-wrap {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            min-width: 0;
+            flex: 1;
+        }
+
+        .layer-tag {
+            font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+            font-size: 10px;
+            color: var(--cyan);
+            flex-shrink: 0;
+        }
+
+        .layer-snippet {
+            font-size: 11px;
+            color: var(--text-dim);
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+
+        .layer-actions {
+            display: flex;
+            align-items: center;
+            gap: 2px;
+            flex-shrink: 0;
+        }
+
+        .layer-action-btn {
+            background: transparent;
+            border: none;
+            color: var(--text-dim);
+            font-size: 10px;
+            padding: 2px 5px;
+            border-radius: 3px;
+            cursor: pointer;
+        }
+
+        .layer-action-btn:hover {
+            background: rgba(255, 255, 255, 0.1);
+            color: var(--text-main);
+        }
+
+        .layer-action-btn.danger:hover {
+            background: rgba(255, 56, 96, 0.15);
+            color: #ff3860;
+        }
+
+        /* Preset Chips Grid in Props Tab */
+        .preset-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 6px;
+        }
+
+        .preset-btn {
+            background: rgba(255, 255, 255, 0.04);
+            border: 1px solid var(--glass-border);
+            border-radius: 5px;
+            padding: 6px 8px;
+            color: var(--text-main);
+            font-size: 11px;
+            font-weight: 500;
+            cursor: pointer;
+            text-align: left;
+            transition: background 0.15s ease, border-color 0.15s ease;
+        }
+
+        .preset-btn:hover {
+            background: rgba(0, 240, 255, 0.1);
+            border-color: var(--cyan);
+        }
+
+        .page-tool-list {
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+        }
+
+        .page-tool-btn {
+            width: 100%;
+            justify-content: space-between;
+            padding: 8px 10px;
+            font-size: 11px;
+            font-weight: 600;
+        }
+
+        .prop-input {
+            width: 100%;
+            background: rgba(0,0,0,0.3);
+            border: 1px solid var(--glass-border);
+            border-radius: 6px;
+            padding: 6px 10px;
+            color: var(--text-main);
+            font-family: 'Inter', sans-serif;
+            font-size: 12px;
+            outline: none;
+            transition: border-color 0.2s;
+        }
+        .prop-input:focus {
+            border-color: var(--cyan);
         }
 
         /* Pill Inputs - McBling Style */
@@ -644,10 +1093,10 @@
             background: rgba(0,0,0,0.3);
             border: 1px solid var(--glass-border);
             border-radius: 6px;
-            padding: 8px 12px;
+            padding: 6px 10px;
             color: var(--text-main);
             font-family: 'Inter', sans-serif;
-            font-size: 13px;
+            font-size: 12px;
             outline: none;
             transition: 0.2s;
         }
@@ -1033,8 +1482,8 @@
             display: flex;
             align-items: center;
             justify-content: space-between;
-            padding: 0 20px;
-            font-size: 11px;
+            padding: 0 16px;
+            font-size: 10px;
             color: var(--text-dim);
             font-family: monospace;
         }
@@ -1134,32 +1583,33 @@
     <div class="editor-wrapper">
         <!-- TOOLBAR -->
         <div class="toolbar">
-            <div class="logo">✨COAIEXIST</div>
-            <button class="btn" id="new-btn">📄 Reset</button>
-            <button class="btn" id="undo-btn" disabled>⏪ Undo</button>
-            <button class="btn" id="redo-btn" disabled>⏩ Redo</button>
+            <div class="logo" style="margin-right: 4px; font-size: 24px;">✨COAIEXIST</div>
+            <div class="toolbar-divider"></div>
+            
+            <button class="btn" id="new-btn" title="Reset Project">📄</button>
+            <button class="btn" id="undo-btn" title="Undo (Ctrl+Z)" disabled>⏪</button>
+            <button class="btn" id="redo-btn" title="Redo (Ctrl+Y / Ctrl+Shift+Z)" disabled>⏩</button>
+            
+            <div class="toolbar-divider"></div>
+            
             <button class="btn btn-pink" id="ai-gen-btn" onclick="openModal('ai-manifest-modal')">✨ AI Manifest</button>
-            
             <button class="btn" id="preview-btn" onclick="togglePreview()">👁️ Preview</button>
-            <button class="btn" id="code-view-btn" onclick="openSourceModal()">﹤/﹥ Source</button>
-
-            <!-- Hardcoded onclick events to guarantee responsiveness -->
-            <button class="btn" id="css-btn" onclick="openModal('css-modal')">🎨 CSS Lab</button>
-            <button class="btn btn-cyan" id="global-styles-btn" onclick="openModal('global-styles-modal')">🌍 Theme</button>
-            <button class="btn btn-orange" id="js-btn" onclick="openModal('js-modal')">⚡ Scripts</button>
+            <button class="btn" id="code-view-btn" onclick="openSourceModal()">﹤/﹥ Code</button>
             
-            <button class="btn" id="asset-btn">🖼️ Assets</button>
-            <button class="btn" id="settings-btn" onclick="openSettingsModal()">⚙️ Settings</button>
-            <button class="btn" id="theme-toggle-btn" onclick="window.toggleTheme()">☀️ Mode</button>
-            <button class="btn btn-cyan" id="export-btn">💾 Export</button>
-            <button class="btn" id="grid-toggle-btn">Grid</button>
-            <button class="btn" id="sound-toggle-btn" onclick="window.toggleSound()">🔊 Sound: On</button>
-            <button class="btn" id="toggle-sidebar-btn" style="display:none;">🍔</button> <!-- Mobile Sidebar Toggle -->
             <div style="flex:1;"></div>
+            
+            <button class="btn" id="grid-toggle-btn" title="Toggle Grid"># Grid</button>
+            <button class="btn" id="sound-toggle-btn" onclick="window.toggleSound()" title="Toggle Sound">🔊</button>
+            <button class="btn" id="theme-toggle-btn" onclick="window.toggleTheme()" title="Toggle Theme">☀️</button>
+            <button class="btn btn-cyan" id="export-btn">💾 Export</button>
+            <button class="btn" id="toggle-sidebar-btn" style="display:none;">🍔</button> <!-- Mobile Sidebar Toggle -->
         </div>
 
         <!-- TOOLBOX -->
         <div class="toolbox">
+            <div style="margin-bottom: 15px;">
+                <input type="text" id="toolbox-search" class="prop-input" placeholder="🔍 Search tools..." oninput="window.filterToolbox()">
+            </div>
             <!-- Content populated by tools... -->
              <div class="tool-category">COAIEXIST.OS</div>
             <div class="tool-grid">
@@ -1471,68 +1921,36 @@
             <div id="grid-overlay"></div>
         </div>
 
-        <!-- INSPECTOR SIDEBAR -->
-        <div class="sidebar" id="sidebar">
-            <div class="sidebar-header">
-                <button class="tab-btn active" id="tab-props" onclick="window.switchSidebarTab('props')">PRO CSS</button>
-                <button class="tab-btn" id="tab-text" onclick="window.switchSidebarTab('text')">TEXT</button>
-                <button class="tab-btn" id="tab-layers" onclick="window.switchSidebarTab('layers')">LAYERS</button>
-                <button class="tab-btn" onclick="document.getElementById('sidebar').classList.remove('active')">×</button>
-            </div>
-            
-            <div id="panel-props" class="sidebar-content" id="properties-panel">
-                <div style="text-align: center; margin-top: 50%; color: var(--text-dim); font-size: 12px;">
-                    Select an object to<br>hack its matrix.
+        <!-- UNIFIED INSPECTOR SIDEBAR -->
+        <aside class="sidebar" id="sidebar" aria-label="Element and Page Inspector">
+            <!-- Pinned Selection Context & Quick Actions -->
+            <div class="inspector-context-bar" id="inspector-context">
+                <div class="inspector-identity">
+                    <span class="inspector-sub-label">Page · index.html</span>
                 </div>
             </div>
-            
-            <div id="panel-text" class="sidebar-content" style="display:none;">
-                 <div class="prop-group" open>
-                    <summary>Text Format</summary>
-                    <div class="prop-body">
-                         <div id="rtf-toolbar" class="rtf-group">
-                            <button class="rtf-btn" onclick="window.applyRichText('bold')" title="Bold"><b>B</b></button>
-                            <button class="rtf-btn" onclick="window.applyRichText('italic')" title="Italic"><i>I</i></button>
-                            <button class="rtf-btn" onclick="window.applyRichText('underline')" title="Underline"><u>U</u></button>
-                            <div class="rtf-separator"></div>
-                            <button class="rtf-btn" onclick="window.applyRichText('justifyLeft')" title="Left">⇠</button>
-                            <button class="rtf-btn" onclick="window.applyRichText('justifyCenter')" title="Center">↔</button>
-                            <button class="rtf-btn" onclick="window.applyRichText('justifyRight')" title="Right">⇢</button>
-                            <div class="rtf-separator"></div>
-                            <input type="color" id="rtf-text-color" title="Text Color" oninput="window.applyRichText('foreColor', this.value)" style="width:20px; height:20px; border:none; padding:0; background:none; cursor:pointer;">
-                            <button class="rtf-btn" onclick="window.applyRichText('createLink')" title="Link">🔗</button>
-                            <button class="rtf-btn" onclick="window.applyRichText('removeFormat')" title="Clear Formatting">🧹</button>
-                        </div>
-                        <div class="control-row">
-                             <select id="rtf-font" onchange="window.applyRichText('fontName', this.value)">
-                                 <option value="">Font Family...</option>
-                                 <option value="Arial">Arial</option>
-                                 <option value="'Courier New'">Courier</option>
-                                 <option value="'Times New Roman'">Times</option>
-                                 <option value="'VT323'">VT323 (Retro)</option>
-                                 <option value="'Comic Sans MS'">Comic Sans</option>
-                             </select>
-                        </div>
-                         <div class="control-row">
-                             <select id="rtf-size" onchange="window.applyRichText('fontSize', this.value)">
-                                 <option value="">Size...</option>
-                                 <option value="1">Tiny (1)</option>
-                                 <option value="3">Normal (3)</option>
-                                 <option value="5">Large (5)</option>
-                                 <option value="7">Huge (7)</option>
-                             </select>
-                        </div>
-                    </div>
-                </div>
-                <div style="text-align: center; margin-top: 10px; color: var(--text-dim); font-size: 10px;">
-                    Double click text to edit & apply styles.
-                </div>
+
+            <!-- Unified Tab Bar -->
+            <div class="sidebar-header" role="tablist" aria-label="Inspector Tabs">
+                <button class="tab-btn active" id="tab-style" role="tab" aria-selected="true" onclick="window.switchSidebarTab('style')">Style</button>
+                <button class="tab-btn" id="tab-props" role="tab" aria-selected="false" onclick="window.switchSidebarTab('props')">Props</button>
+                <button class="tab-btn" id="tab-layers" role="tab" aria-selected="false" onclick="window.switchSidebarTab('layers')">Layers</button>
+                <button class="tab-btn" id="tab-page" role="tab" aria-selected="false" onclick="window.switchSidebarTab('page')">Page</button>
+                <button class="tab-btn" id="sidebar-mobile-close" onclick="document.getElementById('sidebar').classList.remove('active')" title="Close Inspector">×</button>
             </div>
-            
-            <div id="panel-layers" class="sidebar-content" style="display:none;">
-                <!-- Layer list populated via JS -->
-            </div>
-        </div>
+
+            <!-- TAB 1: STYLE (Frequently Edited Visual & Layout Styles) -->
+            <div id="panel-style" class="sidebar-content" role="tabpanel"></div>
+
+            <!-- TAB 2: PROPS (Content, Media, Links, Attributes & Presets) -->
+            <div id="panel-props" class="sidebar-content" role="tabpanel" style="display:none;"></div>
+
+            <!-- TAB 3: LAYERS (Nested DOM Hierarchy) -->
+            <div id="panel-layers" class="sidebar-content" role="tabpanel" style="display:none;"></div>
+
+            <!-- TAB 4: PAGE (Page Base Theme & Studio Tools) -->
+            <div id="panel-page" class="sidebar-content" role="tabpanel" style="display:none;"></div>
+        </aside>
 
         <!-- STATUS BAR -->
         <div class="statusbar">
@@ -1777,15 +2195,15 @@
                         <div class="control-row">
                             <div class="label-row"><span class="prop-label">Background Color</span></div>
                             <div class="color-wrap">
-                                <input type="color" id="gs-body-bg" oninput="updateGlobalTheme()">
-                                <input type="text" id="gs-body-bg-text" onchange="document.getElementById('gs-body-bg').value=this.value; updateGlobalTheme();" style="flex:1; border:none; background:transparent; color:white; font-size:10px;">
+                                <input type="color" id="gs-body-bg" value="#0a0a12" oninput="document.getElementById('gs-body-bg-text').value=this.value; updateGlobalTheme()">
+                                <input type="text" id="gs-body-bg-text" value="#0a0a12" onchange="document.getElementById('gs-body-bg').value=this.value; updateGlobalTheme();" style="flex:1; border:none; background:transparent; color:var(--text-main); font-size:10px;">
                             </div>
                         </div>
                         <div class="control-row">
                             <div class="label-row"><span class="prop-label">Text Color</span></div>
                             <div class="color-wrap">
-                                <input type="color" id="gs-body-text" oninput="updateGlobalTheme()">
-                                <input type="text" id="gs-body-text-text" onchange="document.getElementById('gs-body-text').value=this.value; updateGlobalTheme();" style="flex:1; border:none; background:transparent; color:white; font-size:10px;">
+                                <input type="color" id="gs-body-text" value="#ffffff" oninput="document.getElementById('gs-body-text-text').value=this.value; updateGlobalTheme()">
+                                <input type="text" id="gs-body-text-text" value="#ffffff" onchange="document.getElementById('gs-body-text').value=this.value; updateGlobalTheme();" style="flex:1; border:none; background:transparent; color:var(--text-main); font-size:10px;">
                             </div>
                         </div>
                         <div class="control-row">
@@ -1812,7 +2230,7 @@
                     <div class="prop-body">
                          <div class="control-row">
                             <div class="label-row"><span class="prop-label">Heading Color</span></div>
-                            <div class="color-wrap"><input type="color" id="gs-h-color" oninput="updateGlobalTheme()"><span style="font-size:10px;">Choose...</span></div>
+                            <div class="color-wrap"><input type="color" id="gs-h-color" value="#ff00cc" oninput="updateGlobalTheme()"><span style="font-size:10px;">Choose...</span></div>
                         </div>
                         <div class="control-row">
                             <div class="label-row"><span class="prop-label">Heading Font</span></div>
@@ -1843,11 +2261,11 @@
                     <div class="prop-body">
                          <div class="control-row">
                             <div class="label-row"><span class="prop-label">Bg Color</span></div>
-                            <div class="color-wrap"><input type="color" id="gs-btn-bg" oninput="updateGlobalTheme()"><span style="font-size:10px;">Choose...</span></div>
+                            <div class="color-wrap"><input type="color" id="gs-btn-bg" value="#222238" oninput="updateGlobalTheme()"><span style="font-size:10px;">Choose...</span></div>
                         </div>
                          <div class="control-row">
                             <div class="label-row"><span class="prop-label">Text Color</span></div>
-                            <div class="color-wrap"><input type="color" id="gs-btn-text" oninput="updateGlobalTheme()"><span style="font-size:10px;">Choose...</span></div>
+                            <div class="color-wrap"><input type="color" id="gs-btn-text" value="#ffffff" oninput="updateGlobalTheme()"><span style="font-size:10px;">Choose...</span></div>
                         </div>
                         <div class="control-row">
                             <div class="label-row"><span class="prop-label">Border Radius (px)</span><span class="prop-val-display" id="val-gs-btn-radius">4px</span></div>
@@ -1862,7 +2280,7 @@
                     <div class="prop-body">
                          <div class="control-row">
                             <div class="label-row"><span class="prop-label">Link Color</span></div>
-                            <div class="color-wrap"><input type="color" id="gs-link-color" oninput="updateGlobalTheme()"><span style="font-size:10px;">Choose...</span></div>
+                            <div class="color-wrap"><input type="color" id="gs-link-color" value="#00f0ff" oninput="updateGlobalTheme()"><span style="font-size:10px;">Choose...</span></div>
                         </div>
                         <div class="control-row">
                             <div class="label-row"><span class="prop-label">Decoration</span></div>
@@ -1950,8 +2368,8 @@
                     <div class="css-tabs">
                         <button class="css-tab-btn active" onclick="switchCssTab('presets')">Layouts</button>
                         <button class="css-tab-btn" onclick="switchCssTab('filters')">Filters</button>
-                        <button class="css-tab-btn" onclick="switchCssTab('scroll')">Scrolls</button>
-                        <button class="css-tab-btn" onclick="switchCssTab('anim')">Anim</button>
+                        <button class="css-tab-btn" onclick="switchCssTab('scroll')">Scrollbars</button>
+                        <button class="css-tab-btn" onclick="switchCssTab('anim')">Animations</button>
                     </div>
                     <p style="font-size:11px; color:var(--text-dim); margin-bottom:15px;">Click a styling card to apply it instantly.</p>
 
@@ -2070,18 +2488,19 @@
         };
 
         window.switchPage = (index) => {
+            if (window.flushPendingHistory) window.flushPendingHistory();
             // Save current page state before switching
-            if (iframeDoc && iframeDoc.documentElement) {
+            if (iframeDoc && iframeDoc.documentElement && window.pages[window.activePageIndex]) {
                 window.pages[window.activePageIndex].content = iframeDoc.documentElement.outerHTML;
             }
 
             window.activePageIndex = index;
             const page = window.pages[index];
-            
-            // Re-init canvas with page content
-            // If content is empty, initCanvas will use default
-            window.initCanvas(page.content || null);
-            
+            window.selectedEl = null;
+
+            // Re-init canvas with page content while preserving existing page history
+            window.initCanvas(page.content || null, { preserveHistory: page.history.length > 0 });
+
             window.renderPageTabs();
             window.playSound('pop');
         };
@@ -2152,374 +2571,925 @@
             if(addBtn) bar.appendChild(addBtn);
         };
 
-        // --- SIDEBAR UI ---
+        // --- UNIFIED INSPECTOR ENGINE ---
+        window.activeInspectorTab = 'style';
+        window.customFonts = [];
+        window._layerRefs = [];
+
+        const escapeHtml = (str) => String(str ?? '')
+            .replace(/&/g, '&amp;')
+            .replace(/</g, '&lt;')
+            .replace(/>/g, '&gt;')
+            .replace(/"/g, '&quot;');
+
+        const BASE_FONTS = [
+            { label: 'Inherit', value: '' },
+            { label: 'Inter', value: "'Inter', sans-serif", match: 'Inter' },
+            { label: 'Arial', value: 'Arial, sans-serif', match: 'Arial' },
+            { label: 'Courier New', value: "'Courier New', monospace", match: 'Courier' },
+            { label: 'Times New Roman', value: "'Times New Roman', serif", match: 'Times' },
+            { label: 'VT323 (Retro)', value: "'VT323', monospace", match: 'VT323' },
+            { label: 'Comic Sans', value: "'Comic Sans MS', 'Comic Neue', cursive", match: 'Comic' }
+        ];
+
+        const getFontOptionsHtml = (currentFont = '') => {
+            const allFonts = [
+                ...BASE_FONTS,
+                ...window.customFonts.map(f => ({ label: f, value: `'${f}', sans-serif`, match: f }))
+            ];
+            return allFonts.map(f => {
+                const isSelected = f.match ? currentFont.toLowerCase().includes(f.match.toLowerCase()) : !currentFont;
+                return `<option value="${escapeHtml(f.value)}" ${isSelected ? 'selected' : ''}>${escapeHtml(f.label)}</option>`;
+            }).join('');
+        };
+
+        const isMediaTag = (tag) => ['IMG', 'VIDEO', 'AUDIO', 'IFRAME', 'CANVAS', 'SVG', 'HR'].includes(tag);
+        const isTextPriorityEl = (el) => {
+            if (!el) return true;
+            const textTags = ['H1', 'H2', 'H3', 'H4', 'H5', 'H6', 'P', 'SPAN', 'A', 'BUTTON', 'LABEL', 'LI', 'BLOCKQUOTE', 'CODE', 'PRE', 'MARQUEE'];
+            if (textTags.includes(el.tagName)) return true;
+            if (isMediaTag(el.tagName)) return false;
+            // Direct text content without nested block children
+            const hasDirectText = Array.from(el.childNodes).some(n => n.nodeType === 3 && n.textContent.trim().length > 0);
+            return hasDirectText && el.children.length === 0;
+        };
+
+        const formatElLabel = (el) => {
+            if (!el) return '';
+            const cleanClass = (typeof el.className === 'string' ? el.className : '')
+                .replace(/\bcanvas-el\b/g, '')
+                .replace(/\bselected\b/g, '')
+                .trim()
+                .split(/\s+/)[0] || '';
+            return el.tagName.toLowerCase() + (el.id ? `#${el.id}` : '') + (cleanClass ? `.${cleanClass}` : '');
+        };
+
         window.switchSidebarTab = (tab) => {
-             document.querySelectorAll('.sidebar-header .tab-btn').forEach(b => b.classList.remove('active'));
-             const activeBtn = document.getElementById(`tab-${tab}`);
-             if(activeBtn) activeBtn.classList.add('active');
-             
-             document.getElementById('panel-props').style.display = tab === 'props' ? 'block' : 'none';
-             document.getElementById('panel-text').style.display = tab === 'text' ? 'block' : 'none';
-             document.getElementById('panel-layers').style.display = tab === 'layers' ? 'block' : 'none';
-             
-             if(tab === 'layers') window.renderLayers();
+            // Legacy alias safety
+            const normalizedTab = (tab === 'text') ? 'style' : tab;
+            const validTabs = ['style', 'props', 'layers', 'page'];
+            const target = validTabs.includes(normalizedTab) ? normalizedTab : 'style';
+            window.activeInspectorTab = target;
+
+            validTabs.forEach(t => {
+                const btn = document.getElementById(`tab-${t}`);
+                const panel = document.getElementById(`panel-${t}`);
+                const isActive = t === target;
+                if (btn) {
+                    btn.classList.toggle('active', isActive);
+                    btn.setAttribute('aria-selected', isActive ? 'true' : 'false');
+                }
+                if (panel) {
+                    panel.style.display = isActive ? 'block' : 'none';
+                }
+            });
+
+            if (target === 'layers') window.renderLayers();
+            if (target === 'page') window.renderPagePanel();
+        };
+
+        window.renderInspectorContext = () => {
+            const bar = document.getElementById('inspector-context');
+            if (!bar) return;
+            const el = window.selectedEl;
+
+            if (!el) {
+                const pageName = window.pages?.[window.activePageIndex]?.name || 'index.html';
+                bar.innerHTML = `
+                    <div class="inspector-identity">
+                        <span class="inspector-tag-name">${escapeHtml(pageName)}</span>
+                        <span class="inspector-sub-label">· Page</span>
+                    </div>
+                    <div class="inspector-quick-actions">
+                        <button class="ctx-icon-btn" onclick="window.switchSidebarTab('page')" title="Page Settings">⚙</button>
+                    </div>
+                `;
+                return;
+            }
+
+            const label = formatElLabel(el);
+            const hasParent = el.parentElement && iframeDoc && el.parentElement !== iframeDoc.body && el.parentElement !== iframeDoc.documentElement;
+            bar.innerHTML = `
+                <div class="inspector-identity" title="${escapeHtml(label)}">
+                    <span class="inspector-tag-name">${escapeHtml(label)}</span>
+                    ${hasParent ? `<button class="ctx-icon-btn" style="width:auto; padding:0 5px; font-size:10px;" onclick="window.selectElement(window.selectedEl.parentElement)" title="Select Parent (${escapeHtml(el.parentElement.tagName.toLowerCase())})">↑ Parent</button>` : ''}
+                </div>
+                <div class="inspector-quick-actions">
+                    <button class="ctx-icon-btn" onclick="window.ctxAction('up')" title="Move Up">↑</button>
+                    <button class="ctx-icon-btn" onclick="window.ctxAction('down')" title="Move Down">↓</button>
+                    <button class="ctx-icon-btn" onclick="window.ctxAction('dup')" title="Duplicate">⧉</button>
+                    <button class="ctx-icon-btn danger" onclick="window.ctxAction('del')" title="Delete">×</button>
+                </div>
+            `;
         };
 
         window.renderLayers = () => {
             const panel = document.getElementById('panel-layers');
-            if(!panel) return;
+            if (!panel) return;
             panel.innerHTML = '';
-            
-            if(!iframeDoc || !iframeDoc.body) return;
+            window._layerRefs = [];
 
-            const list = document.createElement('div');
-            list.style.display = 'flex';
-            list.style.flexDirection = 'column';
-            list.style.gap = '2px';
-            
-            const els = Array.from(iframeDoc.body.children).filter(el => 
-                el.tagName !== 'SCRIPT' && el.tagName !== 'STYLE' && !el.id.startsWith('coai-')
-            );
-            
-            if(els.length === 0) {
-                panel.innerHTML = '<div style="padding:10px; color:var(--text-dim); text-align:center;">No layers</div>';
+            if (!iframeDoc || !iframeDoc.body) return;
+
+            const isInspectable = (node) =>
+                node.nodeType === 1 &&
+                node.tagName !== 'SCRIPT' &&
+                node.tagName !== 'STYLE' &&
+                node.tagName !== 'LINK' &&
+                !(node.id && node.id.startsWith('coai-editor'));
+
+            const rootChildren = Array.from(iframeDoc.body.children).filter(isInspectable);
+
+            if (rootChildren.length === 0) {
+                panel.innerHTML = `
+                    <div class="empty-state">
+                        <div style="color:var(--text-main); font-weight:600; font-size:12px;">No Elements Yet</div>
+                        <div style="color:var(--text-dim); font-size:11px; line-height:1.5;">Drag or click any block from the left toolbox to add it to the canvas.</div>
+                    </div>`;
                 return;
             }
 
-            els.forEach((el, idx) => {
-                const item = document.createElement('div');
-                item.className = 'layer-item';
-                item.style.padding = '8px';
-                item.style.background = (el === window.selectedEl) ? 'rgba(0, 240, 255, 0.1)' : 'rgba(255,255,255,0.05)';
-                item.style.border = (el === window.selectedEl) ? '1px solid var(--cyan)' : '1px solid transparent';
-                item.style.borderRadius = '4px';
-                item.style.cursor = 'pointer';
-                item.style.display = 'flex';
-                item.style.justifyContent = 'space-between';
-                item.style.alignItems = 'center';
-                item.style.fontSize = '12px';
-                
-                const label = el.tagName.toLowerCase() + (el.id ? `#${el.id}` : '') + (el.className.replace('canvas-el','').replace('selected','').trim() ? `.${el.className.replace('canvas-el','').replace('selected','').trim()}` : '');
-                
-                item.innerHTML = `
-                    <span style="white-space:nowrap; overflow:hidden; text-overflow:ellipsis; max-width:140px;">${label}</span>
-                    <div style="display:flex; gap:5px;">
-                        <span onclick="window.layerAction(event, ${idx}, 'vis')" style="opacity:0.5;">👁️</span>
-                        <span onclick="window.layerAction(event, ${idx}, 'del')" style="color:#ff3860; opacity:0.5;">×</span>
+            const tree = document.createElement('div');
+            tree.className = 'layer-tree';
+
+            const appendNode = (el, depth) => {
+                const refIdx = window._layerRefs.push(el) - 1;
+                const isSelected = el === window.selectedEl;
+                const isHidden = el.style.display === 'none';
+                const row = document.createElement('div');
+                row.className = `layer-row${isSelected ? ' selected' : ''}${isHidden ? ' is-hidden' : ''}`;
+                row.style.paddingLeft = `${8 + Math.min(depth, 5) * 14}px`;
+
+                const tagText = formatElLabel(el);
+                const directText = Array.from(el.childNodes)
+                    .filter(n => n.nodeType === 3)
+                    .map(n => n.textContent.trim())
+                    .join(' ')
+                    .slice(0, 26);
+
+                row.innerHTML = `
+                    <div class="layer-label-wrap">
+                        <span class="layer-tag">${depth > 0 ? '└ ' : ''}${escapeHtml(tagText)}</span>
+                        ${directText ? `<span class="layer-snippet">${escapeHtml(directText)}</span>` : ''}
+                    </div>
+                    <div class="layer-actions">
+                        <button class="layer-action-btn" onclick="window.layerAction(event, ${refIdx}, 'vis')" title="${isHidden ? 'Show' : 'Hide'}">${isHidden ? 'Show' : 'Hide'}</button>
+                        <button class="layer-action-btn danger" onclick="window.layerAction(event, ${refIdx}, 'del')" title="Delete">×</button>
                     </div>
                 `;
-                
-                item.onclick = (e) => {
-                     // Prevent triggering buttons
-                     if(e.target.tagName === 'SPAN' && e.target.hasAttribute('onclick')) return;
-                     window.selectElement(el);
+
+                row.onclick = (e) => {
+                    if (e.target.closest('.layer-action-btn')) return;
+                    window.selectElement(el, { keepTab: true });
                 };
-                
-                list.prepend(item); // Newest on top
-            });
-            
-            panel.appendChild(list);
+                row.ondblclick = (e) => {
+                    if (e.target.closest('.layer-action-btn')) return;
+                    window.selectElement(el);
+                    window.switchSidebarTab('style');
+                };
+
+                tree.appendChild(row);
+
+                const children = Array.from(el.children).filter(isInspectable);
+                children.forEach(child => appendNode(child, depth + 1));
+            };
+
+            rootChildren.forEach(child => appendNode(child, 0));
+            panel.appendChild(tree);
         };
-        
-        window.layerAction = (e, idx, action) => {
+
+        window.layerAction = (e, refIdx, action) => {
             e.stopPropagation();
-            const els = Array.from(iframeDoc.body.children).filter(el => 
-                el.tagName !== 'SCRIPT' && el.tagName !== 'STYLE' && !el.id.startsWith('coai-')
-            );
-            const el = els[idx];
-            if(!el) return;
-            
-            if(action === 'del') {
+            const el = window._layerRefs[refIdx];
+            if (!el) return;
+
+            if (action === 'del') {
                 el.remove();
-                if(window.selectedEl === el) window.deselect();
+                if (window.selectedEl === el) window.deselect();
+                else window.renderLayers();
                 window.saveState();
             } else if (action === 'vis') {
                 el.style.display = el.style.display === 'none' ? '' : 'none';
                 window.saveState();
+                window.renderLayers();
+                if (window.selectedEl === el) window.renderProperties();
             }
+        };
+
+        window.renderPagePanel = () => {
+            const panel = document.getElementById('panel-page');
+            if (!panel) return;
+
+            const currentTitle = iframeDoc?.title || window.pages?.[window.activePageIndex]?.name || 'New Page';
+            const bodyBg = document.getElementById('gs-body-bg')?.value || '#0a0a12';
+            const bodyText = document.getElementById('gs-body-text')?.value || '#ffffff';
+            const bodyFont = document.getElementById('gs-body-font')?.value || "'Inter', sans-serif";
+
+            panel.innerHTML = `
+                <div class="insp-section">
+                    <div class="insp-section-head">
+                        <span class="insp-section-title">Page Basics</span>
+                        <span class="insp-section-hint">${escapeHtml(window.pages?.[window.activePageIndex]?.name || 'index.html')}</span>
+                    </div>
+                    <div class="control-row">
+                        <span class="prop-label">Page Title</span>
+                        <input type="text" value="${escapeHtml(currentTitle)}" placeholder="Untitled Page" onchange="window.updatePageQuickProp('title', this.value)">
+                    </div>
+                    <div class="control-grid-2">
+                        <div class="control-row">
+                            <span class="prop-label">Canvas Bg</span>
+                            <div class="color-field">
+                                <input type="color" value="${escapeHtml(window.rgbToHex(bodyBg))}" oninput="window.updatePageQuickProp('bg', this.value); this.nextElementSibling.value=this.value;">
+                                <input type="text" value="${escapeHtml(bodyBg)}" onchange="window.updatePageQuickProp('bg', this.value)">
+                            </div>
+                        </div>
+                        <div class="control-row">
+                            <span class="prop-label">Default Text</span>
+                            <div class="color-field">
+                                <input type="color" value="${escapeHtml(window.rgbToHex(bodyText))}" oninput="window.updatePageQuickProp('text', this.value); this.nextElementSibling.value=this.value;">
+                                <input type="text" value="${escapeHtml(bodyText)}" onchange="window.updatePageQuickProp('text', this.value)">
+                            </div>
+                        </div>
+                    </div>
+                    <div class="control-row">
+                        <span class="prop-label">Base Font</span>
+                        <select onchange="window.updatePageQuickProp('font', this.value)">
+                            ${getFontOptionsHtml(bodyFont)}
+                        </select>
+                    </div>
+                </div>
+
+                <div class="insp-section">
+                    <div class="insp-section-head">
+                        <span class="insp-section-title">Studio Tools</span>
+                    </div>
+                    <div class="page-tool-list">
+                        <button class="btn btn-cyan page-tool-btn" onclick="window.openModal('global-styles-modal')"><span>Global Theme & Fonts</span><span>→</span></button>
+                        <button class="btn page-tool-btn" onclick="window.openModal('css-modal')"><span>CSS Style Matrix</span><span>→</span></button>
+                        <button class="btn btn-orange page-tool-btn" onclick="window.openModal('js-modal')"><span>Custom Scripts</span><span>→</span></button>
+                        <button class="btn page-tool-btn" onclick="window.openModal('asset-modal')"><span>Asset Manager</span><span>→</span></button>
+                        <button class="btn page-tool-btn" onclick="window.openSettingsModal()"><span>SEO & Meta Tags</span><span>→</span></button>
+                    </div>
+                </div>
+            `;
+        };
+
+        window.updatePageQuickProp = (prop, val) => {
+            if (prop === 'title') {
+                if (iframeDoc) iframeDoc.title = val;
+                const titleInput = document.getElementById('page-title-input');
+                if (titleInput) titleInput.value = val;
+                window.saveState();
+                return;
+            }
+            if (prop === 'bg') {
+                const bg = document.getElementById('gs-body-bg');
+                const bgText = document.getElementById('gs-body-bg-text');
+                if (bg && /^#([0-9a-f]{3}|[0-9a-f]{6})$/i.test(val)) bg.value = val;
+                if (bgText) bgText.value = val;
+            } else if (prop === 'text') {
+                const txt = document.getElementById('gs-body-text');
+                const txtText = document.getElementById('gs-body-text-text');
+                if (txt && /^#([0-9a-f]{3}|[0-9a-f]{6})$/i.test(val)) txt.value = val;
+                if (txtText) txtText.value = val;
+            } else if (prop === 'font') {
+                const f = document.getElementById('gs-body-font');
+                if (f) {
+                    if (!Array.from(f.options).some(o => o.value === val)) {
+                        const opt = document.createElement('option');
+                        opt.value = val;
+                        opt.textContent = val.replace(/['"]/g, '');
+                        f.appendChild(opt);
+                    }
+                    f.value = val;
+                }
+            }
+            if (window.updateGlobalTheme) window.updateGlobalTheme();
         };
 
         window.renderProperties = () => {
-            const panel = document.getElementById('panel-props');
+            window.renderInspectorContext();
+            window.renderPagePanel();
+
+            const stylePanel = document.getElementById('panel-style');
+            const propsPanel = document.getElementById('panel-props');
+            if (!stylePanel || !propsPanel) return;
+
             const el = window.selectedEl;
-            
-            if(!el) {
-                panel.innerHTML = '<div style="text-align: center; margin-top: 50%; color: var(--text-dim); font-size: 12px;">Select an object to<br>hack its matrix.</div>';
+
+            if (!el) {
+                const emptyMarkup = `
+                    <div class="empty-state">
+                        <div style="color:var(--text-main); font-weight:600; font-size:13px;">No Element Selected</div>
+                        <div style="color:var(--text-dim); font-size:11px; line-height:1.5; max-width:210px;">
+                            Click any element on the canvas to edit its styles, layout, or content.
+                        </div>
+                        <div style="display:flex; gap:6px; margin-top:6px;">
+                            <button class="btn btn-cyan" onclick="window.switchSidebarTab('page')">Page Settings</button>
+                            <button class="btn" onclick="window.switchSidebarTab('layers')">View Layers</button>
+                        </div>
+                    </div>`;
+                stylePanel.innerHTML = emptyMarkup;
+                propsPanel.innerHTML = emptyMarkup;
                 return;
             }
-            
+
             const s = el.style;
-            const cs = window.getComputedStyle(el);
-            let html = '';
+            const cs = (iframeDoc && iframeDoc.defaultView ? iframeDoc.defaultView : window).getComputedStyle(el);
+            const textFirst = isTextPriorityEl(el);
 
-            // 1. Structure (Parent/Children navigation)
-            html += `<div class="prop-group"><summary>Structure</summary><div class="prop-body">`;
-            if (el.parentElement && el.parentElement !== iframeDoc.body) {
-                html += `<button class="btn" style="width:100%; margin-bottom:5px;" onclick="window.selectElement(window.selectedEl.parentElement)">⬆ Select Parent (${el.parentElement.tagName})</button>`;
-            }
-            if (el.children.length > 0) {
-                 html += `<div style="font-size:10px; color:var(--text-dim); margin-bottom:2px;">Children:</div>`;
-                 html += `<div style="display:flex; flex-wrap:wrap; gap:5px;">`;
-                 Array.from(el.children).forEach((child, idx) => {
-                     html += `<button class="btn" style="padding:2px 6px; font-size:10px;" onclick="window.selectElement(window.selectedEl.children[${idx}])">${child.tagName}</button>`;
-                 });
-                 html += `</div>`;
-            } else {
-                 html += `<div style="font-size:10px; color:var(--text-dim);">No children</div>`;
-            }
-            html += `</div></div>`;
+            // --- BUILD STYLE TAB SECTIONS ---
+            const isItalic = cs.fontStyle === 'italic';
+            const isUnderline = cs.textDecorationLine.includes('underline');
+            const isStrike = cs.textDecorationLine.includes('line-through');
+            const align = cs.textAlign || 'left';
+            const weightNum = parseInt(cs.fontWeight, 10) || 400;
+            const hasExtraTextDeco = Boolean(
+                (cs.textDecorationStyle && cs.textDecorationStyle !== 'solid') ||
+                s.lineHeight ||
+                s.letterSpacing
+            );
 
-            // 2. Layout Engine (Enhanced)
-            html += `<div class="prop-group" open><summary>Layout Engine</summary><div class="prop-body">`;
-            
-            html += `<div class="control-row"><span class="prop-label">Display</span><select onchange="window.updateProp('style.display', this.value)">
-                <option value="block" ${cs.display==='block'?'selected':''}>Block</option>
-                <option value="flex" ${cs.display==='flex'?'selected':''}>Flexbox</option>
-                <option value="grid" ${cs.display==='grid'?'selected':''}>Grid</option>
-                <option value="inline-block" ${cs.display==='inline-block'?'selected':''}>Inline-Block</option>
-                <option value="none" ${cs.display==='none'?'selected':''}>None (Hidden)</option>
-            </select></div>`;
+            const typographyInner = `
+                <div class="control-row">
+                    <span class="prop-label">Font Family</span>
+                    <select onchange="window.updateProp('style.fontFamily', this.value)">
+                        ${getFontOptionsHtml(cs.fontFamily)}
+                    </select>
+                </div>
+                <div class="control-grid-2">
+                    <div class="control-row">
+                        <span class="prop-label">Size</span>
+                        <input type="text" value="${escapeHtml(s.fontSize)}" placeholder="${escapeHtml(cs.fontSize)}" onchange="window.updateProp('style.fontSize', this.value)">
+                    </div>
+                    <div class="control-row">
+                        <span class="prop-label">Weight</span>
+                        <select onchange="window.updateProp('style.fontWeight', this.value)">
+                            <option value="400" ${weightNum < 600 ? 'selected' : ''}>Regular</option>
+                            <option value="600" ${weightNum >= 600 && weightNum < 700 ? 'selected' : ''}>Semibold</option>
+                            <option value="700" ${weightNum >= 700 && weightNum < 900 ? 'selected' : ''}>Bold</option>
+                            <option value="900" ${weightNum >= 900 ? 'selected' : ''}>Black</option>
+                        </select>
+                    </div>
+                </div>
+                <div class="control-row">
+                    <span class="prop-label">Text Color</span>
+                    <div class="color-field">
+                        <input type="color" value="${escapeHtml(window.rgbToHex(cs.color))}" oninput="window.updateProp('style.color', this.value, false); this.nextElementSibling.value=this.value;">
+                        <input type="text" value="${escapeHtml(s.color)}" placeholder="${escapeHtml(window.rgbToHex(cs.color))}" onchange="window.updateProp('style.color', this.value)">
+                        <button class="color-clear-btn" onclick="window.updateProp('style.color', '')" title="Reset Color">×</button>
+                    </div>
+                </div>
+                <div class="control-grid-2">
+                    <div class="control-row">
+                        <span class="prop-label">Format</span>
+                        <div class="seg-group">
+                            <button class="seg-btn ${isItalic ? 'active' : ''}" onclick="window.toggleStyleFlag('fontStyle', 'italic', 'normal')" title="Italic"><i>I</i></button>
+                            <button class="seg-btn ${isUnderline ? 'active' : ''}" onclick="window.toggleTextDeco('underline')" title="Underline"><u>U</u></button>
+                            <button class="seg-btn ${isStrike ? 'active' : ''}" onclick="window.toggleTextDeco('line-through')" title="Strikethrough"><s>S</s></button>
+                        </div>
+                    </div>
+                    <div class="control-row">
+                        <span class="prop-label">Align</span>
+                        <div class="seg-group">
+                            <button class="seg-btn ${align === 'left' || align === 'start' ? 'active' : ''}" onclick="window.updateProp('style.textAlign', 'left')" title="Align Left">L</button>
+                            <button class="seg-btn ${align === 'center' ? 'active' : ''}" onclick="window.updateProp('style.textAlign', 'center')" title="Align Center">C</button>
+                            <button class="seg-btn ${align === 'right' || align === 'end' ? 'active' : ''}" onclick="window.updateProp('style.textAlign', 'right')" title="Align Right">R</button>
+                            <button class="seg-btn ${align === 'justify' ? 'active' : ''}" onclick="window.updateProp('style.textAlign', 'justify')" title="Justify">J</button>
+                        </div>
+                    </div>
+                </div>
+                <details class="insp-drawer" ${hasExtraTextDeco ? 'open' : ''}>
+                    <summary>Line, Spacing & Decoration</summary>
+                    <div class="insp-drawer-body">
+                        <div class="control-grid-2">
+                            <div class="control-row">
+                                <span class="prop-label">Line Height</span>
+                                <input type="text" value="${escapeHtml(s.lineHeight)}" placeholder="normal" onchange="window.updateProp('style.lineHeight', this.value)">
+                            </div>
+                            <div class="control-row">
+                                <span class="prop-label">Tracking</span>
+                                <input type="text" value="${escapeHtml(s.letterSpacing)}" placeholder="0px" onchange="window.updateProp('style.letterSpacing', this.value)">
+                            </div>
+                        </div>
+                        <div class="control-grid-2">
+                            <div class="control-row">
+                                <span class="prop-label">Deco Style</span>
+                                <select onchange="window.updateProp('style.textDecorationStyle', this.value)">
+                                    <option value="solid" ${cs.textDecorationStyle === 'solid' ? 'selected' : ''}>Solid</option>
+                                    <option value="double" ${cs.textDecorationStyle === 'double' ? 'selected' : ''}>Double</option>
+                                    <option value="dotted" ${cs.textDecorationStyle === 'dotted' ? 'selected' : ''}>Dotted</option>
+                                    <option value="dashed" ${cs.textDecorationStyle === 'dashed' ? 'selected' : ''}>Dashed</option>
+                                    <option value="wavy" ${cs.textDecorationStyle === 'wavy' ? 'selected' : ''}>Wavy</option>
+                                </select>
+                            </div>
+                            <div class="control-row">
+                                <span class="prop-label">Deco Color</span>
+                                <div class="color-field">
+                                    <input type="color" value="${escapeHtml(window.rgbToHex(cs.textDecorationColor))}" oninput="window.updateProp('style.textDecorationColor', this.value, false)">
+                                    <input type="text" value="${escapeHtml(s.textDecorationColor)}" placeholder="auto" onchange="window.updateProp('style.textDecorationColor', this.value)">
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </details>
+            `;
 
-             // Flexbox Smart Controls
-            if(cs.display === 'flex') {
-                html += `<div style="border:1px dashed var(--magenta); padding:5px; border-radius:4px; margin-bottom:5px;">
+            const typographyBlock = textFirst
+                ? `<div class="insp-section"><div class="insp-section-head"><span class="insp-section-title">Typography</span></div>${typographyInner}</div>`
+                : `<details class="insp-drawer"><summary>Typography</summary><div class="insp-drawer-body">${typographyInner}</div></details>`;
+
+            // Surface & Border (Most frequently edited visual chrome)
+            const bgUrlClean = s.backgroundImage ? s.backgroundImage.replace(/^url\(['"]?(.+?)['"]?\)$/, '$1') : '';
+            const hasBgMediaOrShadow = Boolean((bgUrlClean && bgUrlClean !== 'none') || s.boxShadow);
+            const opacityPct = Math.round((parseFloat(cs.opacity) || 1) * 100);
+
+            const surfaceBlock = `
+                <div class="insp-section">
+                    <div class="insp-section-head">
+                        <span class="insp-section-title">Surface & Border</span>
+                    </div>
+                    <div class="control-row">
+                        <span class="prop-label">Background</span>
+                        <div class="color-field">
+                            <input type="color" value="${escapeHtml(window.rgbToHex(cs.backgroundColor))}" oninput="window.updateProp('style.backgroundColor', this.value, false); this.nextElementSibling.value=this.value;">
+                            <input type="text" value="${escapeHtml(s.backgroundColor)}" placeholder="transparent" onchange="window.updateProp('style.backgroundColor', this.value)">
+                            <button class="color-clear-btn" onclick="window.updateProp('style.backgroundColor', 'transparent')" title="Clear Background">×</button>
+                        </div>
+                    </div>
                     <div class="control-grid-2">
-                        <div class="control-row"><span class="prop-label">Dir</span><select onchange="window.updateProp('style.flexDirection', this.value)">
-                             <option value="row" ${cs.flexDirection==='row'?'selected':''}>Row →</option>
-                             <option value="column" ${cs.flexDirection==='column'?'selected':''}>Col ↓</option>
-                        </select></div>
-                         <div class="control-row"><span class="prop-label">Wrap</span><select onchange="window.updateProp('style.flexWrap', this.value)">
-                             <option value="nowrap" ${cs.flexWrap==='nowrap'?'selected':''}>No Wrap</option>
-                             <option value="wrap" ${cs.flexWrap==='wrap'?'selected':''}>Wrap</option>
-                        </select></div>
+                        <div class="control-row">
+                            <span class="prop-label">Radius</span>
+                            <input type="text" value="${escapeHtml(s.borderRadius)}" placeholder="${escapeHtml(cs.borderRadius)}" onchange="window.updateProp('style.borderRadius', this.value)">
+                        </div>
+                        <div class="control-row">
+                            <div class="label-row">
+                                <span class="prop-label">Opacity</span>
+                                <span class="prop-val-display" id="insp-opacity-val">${opacityPct}%</span>
+                            </div>
+                            <input type="range" min="0" max="1" step="0.05" value="${cs.opacity}" oninput="document.getElementById('insp-opacity-val').textContent=Math.round(this.value*100)+'%'; window.updateProp('style.opacity', this.value, false)">
+                        </div>
                     </div>
-                    <div class="control-row"><span class="prop-label">Justify</span><select onchange="window.updateProp('style.justifyContent', this.value)">
-                        <option value="flex-start" ${cs.justifyContent==='flex-start'?'selected':''}>Start</option>
-                        <option value="center" ${cs.justifyContent==='center'?'selected':''}>Center</option>
-                        <option value="space-between" ${cs.justifyContent==='space-between'?'selected':''}>Space Between</option>
-                        <option value="flex-end" ${cs.justifyContent==='flex-end'?'selected':''}>End</option>
-                    </select></div>
-                    <div class="control-row"><span class="prop-label">Align Items</span><select onchange="window.updateProp('style.alignItems', this.value)">
-                        <option value="stretch" ${cs.alignItems==='stretch'?'selected':''}>Stretch</option>
-                        <option value="center" ${cs.alignItems==='center'?'selected':''}>Center</option>
-                        <option value="flex-start" ${cs.alignItems==='flex-start'?'selected':''}>Start</option>
-                    </select></div>
-                     <div class="control-row"><span class="prop-label">Gap</span><input type="text" value="${s.gap}" placeholder="0px" onchange="window.updateProp('style.gap', this.value)"></div>
-                </div>`;
+                    <div class="control-grid-2">
+                        <div class="control-row">
+                            <span class="prop-label">Border Width</span>
+                            <input type="text" value="${escapeHtml(s.borderWidth)}" placeholder="0px" onchange="window.updateBorderWidth(this.value)">
+                        </div>
+                        <div class="control-row">
+                            <span class="prop-label">Border Color</span>
+                            <div class="color-field">
+                                <input type="color" value="${escapeHtml(window.rgbToHex(cs.borderColor))}" oninput="window.updateProp('style.borderColor', this.value, false); this.nextElementSibling.value=this.value;">
+                                <input type="text" value="${escapeHtml(s.borderColor)}" placeholder="auto" onchange="window.updateProp('style.borderColor', this.value)">
+                            </div>
+                        </div>
+                    </div>
+                    <details class="insp-drawer" ${hasBgMediaOrShadow ? 'open' : ''}>
+                        <summary>Background Image & Shadow</summary>
+                        <div class="insp-drawer-body">
+                            <div class="control-row">
+                                <span class="prop-label">Background Image</span>
+                                <div style="display:flex; gap:5px;">
+                                    <input type="text" value="${escapeHtml(bgUrlClean === 'none' ? '' : bgUrlClean)}" placeholder="https://..." onchange="window.updateProp('style.backgroundImage', this.value ? 'url(' + this.value + ')' : 'none')">
+                                    <button class="pick-btn" style="width:28px; height:auto;" onclick="window.pickAsset('style.backgroundImage')" title="Pick Asset">📂</button>
+                                </div>
+                            </div>
+                            <div class="control-row">
+                                <span class="prop-label">Box Shadow</span>
+                                <input type="text" value="${escapeHtml(s.boxShadow)}" placeholder="0 4px 16px rgba(0,0,0,0.25)" onchange="window.updateProp('style.boxShadow', this.value)">
+                            </div>
+                        </div>
+                    </details>
+                </div>
+            `;
+
+            // Layout & Spacing
+            const isFlex = cs.display === 'flex';
+            const isGrid = cs.display === 'grid';
+            const isPositioned = cs.position !== 'static';
+
+            const layoutBlock = `
+                <div class="insp-section">
+                    <div class="insp-section-head">
+                        <span class="insp-section-title">Layout & Spacing</span>
+                    </div>
+                    <div class="control-grid-2">
+                        <div class="control-row">
+                            <span class="prop-label">Width</span>
+                            <input type="text" value="${escapeHtml(s.width)}" placeholder="auto" onchange="window.updateProp('style.width', this.value)">
+                        </div>
+                        <div class="control-row">
+                            <span class="prop-label">Height</span>
+                            <input type="text" value="${escapeHtml(s.height)}" placeholder="auto" onchange="window.updateProp('style.height', this.value)">
+                        </div>
+                    </div>
+                    <div class="control-grid-2">
+                        <div class="control-row">
+                            <span class="prop-label">Padding</span>
+                            <input type="text" value="${escapeHtml(s.padding)}" placeholder="${escapeHtml(cs.padding)}" onchange="window.updateProp('style.padding', this.value)">
+                        </div>
+                        <div class="control-row">
+                            <span class="prop-label">Margin</span>
+                            <input type="text" value="${escapeHtml(s.margin)}" placeholder="${escapeHtml(cs.margin)}" onchange="window.updateProp('style.margin', this.value)">
+                        </div>
+                    </div>
+                    <div class="control-row">
+                        <span class="prop-label">Display</span>
+                        <div class="seg-group">
+                            <button class="seg-btn ${cs.display === 'block' ? 'active' : ''}" onclick="window.updateProp('style.display', 'block')">Block</button>
+                            <button class="seg-btn ${isFlex ? 'active' : ''}" onclick="window.updateProp('style.display', 'flex')">Flex</button>
+                            <button class="seg-btn ${isGrid ? 'active' : ''}" onclick="window.updateProp('style.display', 'grid')">Grid</button>
+                            <button class="seg-btn ${cs.display === 'inline-block' ? 'active' : ''}" onclick="window.updateProp('style.display', 'inline-block')">Inline</button>
+                        </div>
+                    </div>
+                    ${isFlex ? `
+                        <div class="control-grid-2">
+                            <div class="control-row">
+                                <span class="prop-label">Direction</span>
+                                <select onchange="window.updateProp('style.flexDirection', this.value)">
+                                    <option value="row" ${cs.flexDirection === 'row' ? 'selected' : ''}>Row →</option>
+                                    <option value="column" ${cs.flexDirection === 'column' ? 'selected' : ''}>Column ↓</option>
+                                </select>
+                            </div>
+                            <div class="control-row">
+                                <span class="prop-label">Gap</span>
+                                <input type="text" value="${escapeHtml(s.gap)}" placeholder="8px" onchange="window.updateProp('style.gap', this.value)">
+                            </div>
+                        </div>
+                        <div class="control-grid-2">
+                            <div class="control-row">
+                                <span class="prop-label">Justify</span>
+                                <select onchange="window.updateProp('style.justifyContent', this.value)">
+                                    <option value="flex-start" ${cs.justifyContent === 'flex-start' ? 'selected' : ''}>Start</option>
+                                    <option value="center" ${cs.justifyContent === 'center' ? 'selected' : ''}>Center</option>
+                                    <option value="space-between" ${cs.justifyContent === 'space-between' ? 'selected' : ''}>Between</option>
+                                    <option value="flex-end" ${cs.justifyContent === 'flex-end' ? 'selected' : ''}>End</option>
+                                </select>
+                            </div>
+                            <div class="control-row">
+                                <span class="prop-label">Align</span>
+                                <select onchange="window.updateProp('style.alignItems', this.value)">
+                                    <option value="stretch" ${cs.alignItems === 'stretch' ? 'selected' : ''}>Stretch</option>
+                                    <option value="center" ${cs.alignItems === 'center' ? 'selected' : ''}>Center</option>
+                                    <option value="flex-start" ${cs.alignItems === 'flex-start' ? 'selected' : ''}>Start</option>
+                                    <option value="flex-end" ${cs.alignItems === 'flex-end' ? 'selected' : ''}>End</option>
+                                </select>
+                            </div>
+                        </div>
+                    ` : ''}
+                    ${isGrid ? `
+                        <div class="control-grid-2">
+                            <div class="control-row">
+                                <span class="prop-label">Columns</span>
+                                <input type="text" value="${escapeHtml(s.gridTemplateColumns)}" placeholder="1fr 1fr" onchange="window.updateProp('style.gridTemplateColumns', this.value)">
+                            </div>
+                            <div class="control-row">
+                                <span class="prop-label">Gap</span>
+                                <input type="text" value="${escapeHtml(s.gap)}" placeholder="12px" onchange="window.updateProp('style.gap', this.value)">
+                            </div>
+                        </div>
+                    ` : ''}
+                    <details class="insp-drawer" ${isPositioned ? 'open' : ''}>
+                        <summary>Position & Z-Index</summary>
+                        <div class="insp-drawer-body">
+                            <div class="control-grid-2">
+                                <div class="control-row">
+                                    <span class="prop-label">Position</span>
+                                    <select onchange="window.updateProp('style.position', this.value)">
+                                        <option value="static" ${cs.position === 'static' ? 'selected' : ''}>Static</option>
+                                        <option value="relative" ${cs.position === 'relative' ? 'selected' : ''}>Relative</option>
+                                        <option value="absolute" ${cs.position === 'absolute' ? 'selected' : ''}>Absolute</option>
+                                        <option value="fixed" ${cs.position === 'fixed' ? 'selected' : ''}>Fixed</option>
+                                    </select>
+                                </div>
+                                <div class="control-row">
+                                    <span class="prop-label">Z-Index</span>
+                                    <input type="number" value="${cs.zIndex === 'auto' ? '' : escapeHtml(cs.zIndex)}" placeholder="auto" onchange="window.updateProp('style.zIndex', this.value)">
+                                </div>
+                            </div>
+                            ${isPositioned ? `
+                                <div class="control-grid-2">
+                                    <div class="control-row">
+                                        <span class="prop-label">Top</span>
+                                        <input type="text" value="${escapeHtml(s.top)}" placeholder="auto" onchange="window.updateProp('style.top', this.value)">
+                                    </div>
+                                    <div class="control-row">
+                                        <span class="prop-label">Left</span>
+                                        <input type="text" value="${escapeHtml(s.left)}" placeholder="auto" onchange="window.updateProp('style.left', this.value)">
+                                    </div>
+                                </div>
+                            ` : ''}
+                        </div>
+                    </details>
+                </div>
+            `;
+
+            // Prioritize Style sections contextually
+            stylePanel.innerHTML = textFirst
+                ? (typographyBlock + surfaceBlock + layoutBlock)
+                : (layoutBlock + surfaceBlock + typographyBlock);
+
+            // --- BUILD PROPS TAB (Content, Media, Links, Attributes, Presets) ---
+            let propsHtml = '';
+
+            // Context-aware Media / Link / Content Section
+            const isSrcMedia = ['IMG', 'VIDEO', 'AUDIO', 'IFRAME'].includes(el.tagName);
+            const nestedLink = el.tagName !== 'A' ? el.querySelector('a') : null;
+            const linkTargetEl = el.tagName === 'A' ? el : nestedLink;
+
+            propsHtml += `<div class="insp-section">
+                <div class="insp-section-head"><span class="insp-section-title">${isSrcMedia ? 'Media Source' : 'Content & Links'}</span></div>`;
+
+            if (isSrcMedia) {
+                propsHtml += `
+                    <div class="control-row">
+                        <span class="prop-label">Source URL</span>
+                        <div style="display:flex; gap:5px;">
+                            <input type="text" value="${escapeHtml(el.getAttribute('src') || '')}" placeholder="https://..." onchange="window.updateProp('src', this.value)">
+                            <button class="pick-btn" style="width:28px; height:auto;" onclick="window.pickAsset('src')" title="Pick Asset">📂</button>
+                        </div>
+                    </div>
+                `;
+                if (el.tagName === 'IMG') {
+                    propsHtml += `
+                        <div class="control-grid-2">
+                            <div class="control-row">
+                                <span class="prop-label">Alt Text</span>
+                                <input type="text" value="${escapeHtml(el.getAttribute('alt') || '')}" placeholder="Describe image" onchange="window.updateProp('alt', this.value)">
+                            </div>
+                            <div class="control-row">
+                                <span class="prop-label">Fit</span>
+                                <select onchange="window.updateProp('style.objectFit', this.value)">
+                                    <option value="" ${!s.objectFit ? 'selected' : ''}>Default</option>
+                                    <option value="cover" ${cs.objectFit === 'cover' ? 'selected' : ''}>Cover</option>
+                                    <option value="contain" ${cs.objectFit === 'contain' ? 'selected' : ''}>Contain</option>
+                                    <option value="fill" ${cs.objectFit === 'fill' ? 'selected' : ''}>Fill</option>
+                                </select>
+                            </div>
+                        </div>
+                    `;
+                }
+            } else if (!isMediaTag(el.tagName)) {
+                propsHtml += `
+                    <div class="control-row">
+                        <span class="prop-label">HTML / Text</span>
+                        <textarea rows="3" onchange="window.updateProp('html', this.value)">${escapeHtml(el.innerHTML)}</textarea>
+                    </div>
+                `;
             }
 
-            html += `<div class="control-grid-2">
-                <div class="control-row"><span class="prop-label">Width</span><input type="text" value="${s.width}" placeholder="auto" onchange="window.updateProp('style.width', this.value)"></div>
-                <div class="control-row"><span class="prop-label">Height</span><input type="text" value="${s.height}" placeholder="auto" onchange="window.updateProp('style.height', this.value)"></div>
-            </div>`;
-            
-            html += `<div class="control-grid-2">
-                <div class="control-row"><span class="prop-label">Position</span><select onchange="window.updateProp('style.position', this.value)">
-                    <option value="static" ${cs.position==='static'?'selected':''}>Static</option>
-                    <option value="relative" ${cs.position==='relative'?'selected':''}>Relative</option>
-                    <option value="absolute" ${cs.position==='absolute'?'selected':''}>Absolute</option>
-                    <option value="fixed" ${cs.position==='fixed'?'selected':''}>Fixed</option>
-                </select></div>
-                <div class="control-row"><span class="prop-label">Z-Index</span><input type="number" value="${cs.zIndex === 'auto' ? '' : cs.zIndex}" placeholder="auto" onchange="window.updateProp('style.zIndex', this.value)"></div>
-            </div>`;
-
-            if(cs.position !== 'static') {
-                 html += `<div class="control-grid-2">
-                    <div class="control-row"><span class="prop-label">Left</span><input type="text" value="${s.left}" placeholder="auto" onchange="window.updateProp('style.left', this.value)"></div>
-                    <div class="control-row"><span class="prop-label">Top</span><input type="text" value="${s.top}" placeholder="auto" onchange="window.updateProp('style.top', this.value)"></div>
-                </div>`;
+            if (linkTargetEl) {
+                const currentHref = linkTargetEl.getAttribute('href') || '';
+                const opensNewTab = linkTargetEl.getAttribute('target') === '_blank';
+                propsHtml += `
+                    <div class="control-row">
+                        <span class="prop-label">${el.tagName === 'A' ? 'Link URL (href)' : 'Nested Link URL'}</span>
+                        <div style="display:flex; gap:5px;">
+                            <input type="text" value="${escapeHtml(currentHref)}" placeholder="https://..." onchange="window.updateLinkHref(this.value)">
+                            <button class="pick-btn" style="width:28px; height:auto;" onclick="window.pickAsset('href')" title="Pick Asset">📂</button>
+                        </div>
+                    </div>
+                    <label style="display:flex; align-items:center; gap:6px; font-size:11px; color:var(--text-dim); cursor:pointer;">
+                        <input type="checkbox" ${opensNewTab ? 'checked' : ''} onchange="window.updateLinkTarget(this.checked)" style="width:14px; height:14px;">
+                        <span>Open link in new tab</span>
+                    </label>
+                `;
+            } else if (!isSrcMedia) {
+                propsHtml += `
+                    <button class="btn" style="width:100%;" onclick="window.applyRichText('createLink')">Add Link to Element</button>
+                `;
             }
-            
-            html += `<div class="action-grid">
-                <div class="act-btn" onclick="window.ctxAction('up')" title="Move Up in DOM">⬆️ Up</div>
-                <div class="act-btn" onclick="window.ctxAction('down')" title="Move Down in DOM">⬇️ Down</div>
-            </div>`;
 
-            html += `</div></div>`; // End Layout
+            propsHtml += `</div>`;
 
-            // 3. Sassy Text & Deco (Expanded)
-            html += `<div class="prop-group"><summary>Sassy Text & Deco</summary><div class="prop-body">`;
-            
-            html += `<div class="control-row"><span class="prop-label">Content (HTML)</span><textarea rows="2" onchange="window.updateProp('html', this.value)">${el.innerHTML}</textarea></div>`;
-            
-            html += `<div class="control-row"><span class="prop-label">Font Family</span><select onchange="window.updateProp('style.fontFamily', this.value)">
-                <option value="">Inherit</option>
-                <option value="Arial, sans-serif" ${cs.fontFamily.includes('Arial')?'selected':''}>Arial</option>
-                <option value="'Courier New', monospace" ${cs.fontFamily.includes('Courier')?'selected':''}>Courier</option>
-                <option value="'Times New Roman', serif" ${cs.fontFamily.includes('Times')?'selected':''}>Times</option>
-                <option value="'Inter', sans-serif" ${cs.fontFamily.includes('Inter')?'selected':''}>Inter</option>
-                <option value="'VT323', monospace" ${cs.fontFamily.includes('VT323')?'selected':''}>VT323</option>
-                <option value="'Comic Sans MS', cursive" ${cs.fontFamily.includes('Comic')?'selected':''}>Comic Sans</option>
-            </select></div>`;
+            // Attributes Section (Single source of truth for ID & Classes)
+            const cleanClasses = (typeof el.className === 'string' ? el.className : '')
+                .replace(/\bcanvas-el\b/g, '')
+                .replace(/\bselected\b/g, '')
+                .trim();
 
-            html += `<div class="control-grid-2">
-                <div class="control-row"><span class="prop-label">Size</span><input type="text" value="${s.fontSize}" placeholder="${cs.fontSize}" onchange="window.updateProp('style.fontSize', this.value)"></div>
-                <div class="control-row"><span class="prop-label">Weight</span><select onchange="window.updateProp('style.fontWeight', this.value)">
-                    <option value="normal" ${cs.fontWeight==='400'?'selected':''}>Normal</option>
-                    <option value="bold" ${cs.fontWeight==='700'?'selected':''}>Bold</option>
-                    <option value="900" ${cs.fontWeight==='900'?'selected':''}>Black</option>
-                </select></div>
-            </div>`;
-
-            html += `<div class="control-row"><div class="label-row"><span class="prop-label">Color</span></div>
-                <div class="color-wrap">
-                    <input type="color" value="${window.rgbToHex(cs.color)}" oninput="window.updateProp('style.color', this.value)">
-                    <input type="text" value="${s.color}" placeholder="inherit" onchange="window.updateProp('style.color', this.value)" style="flex:1; border:none; background:transparent; color:white; font-size:10px;">
-                </div>
-            </div>`;
-            
-             html += `<div class="control-row"><span class="prop-label">Align</span><select onchange="window.updateProp('style.textAlign', this.value)">
-                <option value="left" ${cs.textAlign==='left'?'selected':''}>Left</option>
-                <option value="center" ${cs.textAlign==='center'?'selected':''}>Center</option>
-                <option value="right" ${cs.textAlign==='right'?'selected':''}>Right</option>
-                <option value="justify" ${cs.textAlign==='justify'?'selected':''}>Justify</option>
-            </select></div>`;
-            
-            // WAVY TEXT / DECORATION CONTROLS
-            html += `<div style="border-top:1px solid var(--glass-border); margin-top:5px; padding-top:5px;">
-                <span class="prop-label">Decoration (Wavy/Lines)</span>
-                <div class="control-grid-2" style="margin-top:5px;">
-                     <div class="control-row"><span class="prop-label">Line</span><select onchange="window.updateProp('style.textDecorationLine', this.value)">
-                        <option value="none">None</option>
-                        <option value="underline" ${cs.textDecorationLine.includes('underline')?'selected':''}>Underline</option>
-                        <option value="overline" ${cs.textDecorationLine.includes('overline')?'selected':''}>Overline</option>
-                        <option value="line-through" ${cs.textDecorationLine.includes('line-through')?'selected':''}>Strike</option>
-                    </select></div>
-                     <div class="control-row"><span class="prop-label">Style</span><select onchange="window.updateProp('style.textDecorationStyle', this.value)">
-                        <option value="solid" ${cs.textDecorationStyle==='solid'?'selected':''}>Solid</option>
-                        <option value="double" ${cs.textDecorationStyle==='double'?'selected':''}>Double</option>
-                        <option value="dotted" ${cs.textDecorationStyle==='dotted'?'selected':''}>Dotted</option>
-                        <option value="dashed" ${cs.textDecorationStyle==='dashed'?'selected':''}>Dashed</option>
-                        <option value="wavy" ${cs.textDecorationStyle==='wavy'?'selected':''}>🌊 Wavy</option>
-                    </select></div>
-                </div>
-                <div class="control-row" style="margin-top:5px;"><div class="label-row"><span class="prop-label">Deco Color</span></div>
-                    <div class="color-wrap">
-                        <input type="color" value="${window.rgbToHex(cs.textDecorationColor)}" oninput="window.updateProp('style.textDecorationColor', this.value)">
+            propsHtml += `
+                <div class="insp-section">
+                    <div class="insp-section-head"><span class="insp-section-title">Attributes</span></div>
+                    <div class="control-grid-2">
+                        <div class="control-row">
+                            <span class="prop-label">Element ID</span>
+                            <input type="text" value="${escapeHtml(el.id)}" placeholder="my-block" onchange="window.updateProp('id', this.value)">
+                        </div>
+                        <div class="control-row">
+                            <span class="prop-label">CSS Classes</span>
+                            <input type="text" value="${escapeHtml(cleanClasses)}" placeholder="card hero" onchange="window.updateProp('class', this.value)">
+                        </div>
                     </div>
                 </div>
-            </div>`;
+            `;
 
-            html += `</div></div>`; // End Text
-
-            // 4. Backgrounds
-            html += `<div class="prop-group" open><summary>Backgrounds</summary><div class="prop-body">`;
-            
-            html += `<div class="control-row"><div class="label-row"><span class="prop-label">Color</span></div>
-                <div class="color-wrap">
-                    <input type="color" value="${window.rgbToHex(cs.backgroundColor)}" oninput="window.updateProp('style.backgroundColor', this.value)">
-                    <input type="text" value="${s.backgroundColor}" placeholder="transparent" onchange="window.updateProp('style.backgroundColor', this.value)" style="flex:1; border:none; background:transparent; color:white; font-size:10px;">
+            // Quick Visual Presets & Component Actions
+            propsHtml += `
+                <div class="insp-section">
+                    <div class="insp-section-head"><span class="insp-section-title">Quick Style Presets</span></div>
+                    <div class="preset-grid">
+                        <button class="preset-btn" onclick="window.applyCssPreset('box-shadow: 0 0 12px #00f0ff; border: 1px solid #00f0ff; color: #00f0ff; background: #070b14;')">Neon Glow</button>
+                        <button class="preset-btn" onclick="window.applyCssPreset('background: rgba(255,255,255,0.1); backdrop-filter: blur(10px); border: 1px solid rgba(255,255,255,0.22); border-radius: 12px;')">Glass Card</button>
+                        <button class="preset-btn" onclick="window.applyCssPreset('border: 3px outset #eee; background: #c0c0c0; color: #111; font-family: sans-serif;')">Retro 90s</button>
+                        <button class="preset-btn" onclick="window.applyCssPreset('background: #fce300; color: #111; font-weight: 700; padding: 10px 14px; border: 2px solid #111;')">Cyber Yellow</button>
+                    </div>
+                    <div style="display:flex; gap:6px; margin-top:4px;">
+                        <button class="btn btn-purple" style="flex:1;" onclick="window.saveSelectedComponent && window.saveSelectedComponent()">Save Component</button>
+                        <button class="btn" onclick="window.applyRichText('removeFormat')" title="Clear all inline styles">Reset Styles</button>
+                    </div>
                 </div>
-            </div>`;
-            
-            html += `<div class="control-row"><span class="prop-label">Image URL</span><div style="display:flex; gap:5px;"><input type="text" value="${s.backgroundImage.replace(/^url\(['"](.+)['"]\)$/, '$1')}" placeholder="none" onchange="window.updateProp('style.backgroundImage', 'url(' + this.value + ')')"><button class="pick-btn" onclick="window.pickAsset('style.backgroundImage')">📂</button></div></div>`;
-            
-            html += `</div></div>`;
+            `;
 
-            // 5. Borders & Effects (Opacity)
-            html += `<div class="prop-group"><summary>Borders & Effects</summary><div class="prop-body">`;
-            
-            html += `<div class="control-grid-2">
-                 <div class="control-row"><span class="prop-label">Radius</span><input type="text" value="${s.borderRadius}" placeholder="0px" onchange="window.updateProp('style.borderRadius', this.value)"></div>
-                 <div class="control-row"><span class="prop-label">Width</span><input type="text" value="${s.borderWidth}" placeholder="0px" onchange="window.updateProp('style.borderWidth', this.value)"></div>
-            </div>`;
-            
-             html += `<div class="control-row"><div class="label-row"><span class="prop-label">Border Color</span></div>
-                <div class="color-wrap">
-                    <input type="color" value="${window.rgbToHex(cs.borderColor)}" oninput="window.updateProp('style.borderColor', this.value)">
-                </div>
-            </div>`;
-            
-            html += `<div class="control-row"><span class="prop-label">Opacity (${cs.opacity})</span><input type="range" min="0" max="1" step="0.05" value="${cs.opacity}" oninput="window.updateProp('style.opacity', this.value)"></div>`;
-            
-            html += `<div class="control-row"><span class="prop-label">Box Shadow</span><input type="text" value="${s.boxShadow}" placeholder="none" onchange="window.updateProp('style.boxShadow', this.value)"></div>`;
-
-            html += `</div></div>`; // End Effects
-
-            // 6. Attributes
-             html += `<div class="prop-group"><summary>Attributes</summary><div class="prop-body">`;
-            html += `<div class="control-row"><span class="prop-label">ID</span><input type="text" value="${el.id}" onchange="window.updateProp('id', this.value)"></div>`;
-            html += `<div class="control-row"><span class="prop-label">Classes</span><input type="text" value="${el.className.replace('canvas-el','').replace('selected','').trim()}" onchange="window.updateProp('class', this.value)"></div>`;
-            
-            // Link (if A) or find link
-            if(el.tagName === 'A') {
-                 html += `<div class="control-row"><span class="prop-label">Href (Link)</span><div style="display:flex; gap:5px;"><input type="text" value="${el.getAttribute('href')||''}" onchange="window.updateProp('href', this.value)"><button class="pick-btn" onclick="window.pickAsset('href')">📂</button></div></div>`;
-            } else {
-                 // Check if children has link
-                 const nestedLink = el.querySelector('a');
-                 if(nestedLink) {
-                      html += `<div class="control-row"><span class="prop-label">Nested Link Href</span><div style="display:flex; gap:5px;"><input type="text" value="${nestedLink.getAttribute('href')||''}" onchange="nestedLink.href = this.value; window.saveState();"><button class="pick-btn" onclick="window.pickAsset('href')">📂</button></div></div>`;
-                 }
-            }
-
-            if(el.tagName === 'IMG' || el.tagName === 'VIDEO' || el.tagName === 'AUDIO' || el.tagName === 'IFRAME') {
-                 html += `<div class="control-row"><span class="prop-label">Source URL</span><div style="display:flex; gap:5px;"><input type="text" value="${el.getAttribute('src')||''}" onchange="window.updateProp('src', this.value)"><button class="pick-btn" onclick="window.pickAsset('src')">📂</button></div></div>`;
-            }
-
-            html += `</div></div>`;
-            
-            // Actions Footer
-            html += `<div class="action-grid">
-                <div class="act-btn" onclick="window.ctxAction('dup')" title="Duplicate">📑</div>
-                <div class="act-btn del" onclick="window.ctxAction('del')" title="Delete">🗑️</div>
-            </div>`;
-            
-            panel.innerHTML = html;
+            propsPanel.innerHTML = propsHtml;
         };
 
-        window.updateProp = (prop, val) => {
+        window.updateProp = (prop, val, shouldRerender = true) => {
             const el = window.selectedEl;
-            if(!el) return;
-            
-            if(prop === 'id') el.id = val;
-            else if(prop === 'class') el.className = val + ' canvas-el selected';
-            else if(prop === 'html') el.innerHTML = val;
-            else if(prop === 'href') el.setAttribute('href', val);
-            else if(prop === 'src') el.setAttribute('src', val);
-            else if(prop.startsWith('style.')) {
+            if (!el) return;
+
+            if (prop === 'id') el.id = val.trim();
+            else if (prop === 'class') el.className = (val.trim() ? val.trim() + ' ' : '') + 'canvas-el selected';
+            else if (prop === 'html') el.innerHTML = val;
+            else if (prop === 'href') el.setAttribute('href', val);
+            else if (prop === 'src') el.setAttribute('src', val);
+            else if (prop === 'alt') el.setAttribute('alt', val);
+            else if (prop.startsWith('style.')) {
                 const p = prop.split('.')[1];
-                // Handle specific URL format for background image
                 if (p === 'backgroundImage' && val && !val.startsWith('url(') && val !== 'none') {
-                     val = `url(${val})`;
+                    val = `url(${val})`;
                 }
                 el.style[p] = val;
             }
-            
-            window.saveState();
+
+            window.saveState({ debounced: !shouldRerender });
+            if (shouldRerender) {
+                window.renderProperties();
+                if (prop === 'id' || prop === 'class' || prop === 'html' || prop === 'style.display') {
+                    window.renderLayers();
+                }
+            }
         };
-        
-        window.applyRichText = (cmd, val) => {
-            if(!iframeDoc) return;
+
+        window.updateBorderWidth = (val) => {
             const el = window.selectedEl;
-            
-            // If we are in contentEditable mode (user is typing), use execCommand
-            if (iframeDoc.queryCommandSupported(cmd) && document.activeElement && document.activeElement.isContentEditable) {
+            if (!el) return;
+            el.style.borderWidth = val;
+            if (val && val !== '0' && val !== '0px') {
+                const cs = (iframeDoc?.defaultView || window).getComputedStyle(el);
+                if (!el.style.borderStyle && cs.borderStyle === 'none') {
+                    el.style.borderStyle = 'solid';
+                }
+            }
+            window.saveState();
+            window.renderProperties();
+        };
+
+        window.toggleStyleFlag = (cssProp, activeVal, inactiveVal) => {
+            const el = window.selectedEl;
+            if (!el) return;
+            const cs = (iframeDoc?.defaultView || window).getComputedStyle(el);
+            el.style[cssProp] = (cs[cssProp] === activeVal) ? inactiveVal : activeVal;
+            window.saveState();
+            window.renderProperties();
+        };
+
+        window.toggleTextDeco = (token) => {
+            const el = window.selectedEl;
+            if (!el) return;
+            const cs = (iframeDoc?.defaultView || window).getComputedStyle(el);
+            const current = (el.style.textDecorationLine || cs.textDecorationLine || '')
+                .split(/\s+/)
+                .filter(v => v && v !== 'none');
+            const idx = current.indexOf(token);
+            if (idx >= 0) current.splice(idx, 1);
+            else current.push(token);
+            el.style.textDecorationLine = current.length ? current.join(' ') : 'none';
+            window.saveState();
+            window.renderProperties();
+        };
+
+        window.updateLinkHref = (val) => {
+            const el = window.selectedEl;
+            if (!el) return;
+            const target = el.tagName === 'A' ? el : el.querySelector('a');
+            if (target) {
+                target.setAttribute('href', val);
+                window.saveState();
+            }
+        };
+
+        window.updateLinkTarget = (openInNewTab) => {
+            const el = window.selectedEl;
+            if (!el) return;
+            const target = el.tagName === 'A' ? el : el.querySelector('a');
+            if (target) {
+                if (openInNewTab) {
+                    target.setAttribute('target', '_blank');
+                    target.setAttribute('rel', 'noopener noreferrer');
+                } else {
+                    target.removeAttribute('target');
+                    target.removeAttribute('rel');
+                }
+                window.saveState();
+            }
+        };
+
+        window.ctxAction = (action) => {
+            const el = window.selectedEl;
+            const menu = document.getElementById('context-menu');
+            if (menu) menu.style.display = 'none';
+
+            if (action === 'paste') {
+                if (window.clipboardEl && iframeDoc) {
+                    const clone = window.clipboardEl.cloneNode(true);
+                    clone.classList.remove('selected');
+                    const container = (el && el.tagName === 'DIV') ? el : iframeDoc.body;
+                    container.appendChild(clone);
+                    window.processLayerization(clone);
+                    window.selectElement(clone);
+                    window.saveState();
+                    window.updateStatus('Pasted element');
+                }
+                return;
+            }
+
+            if (!el) return;
+
+            if (action === 'copy') {
+                window.clipboardEl = el.cloneNode(true);
+                window.clipboardEl.classList.remove('selected');
+                window.updateStatus('Copied element');
+            } else if (action === 'cut') {
+                window.clipboardEl = el.cloneNode(true);
+                window.clipboardEl.classList.remove('selected');
+                el.remove();
+                window.deselect();
+                window.saveState();
+                window.updateStatus('Cut element');
+            } else if (action === 'dup') {
+                const clone = el.cloneNode(true);
+                clone.classList.remove('selected');
+                if (clone.id) clone.id = clone.id + '-copy';
+                el.parentNode.insertBefore(clone, el.nextSibling);
+                window.processLayerization(clone);
+                window.selectElement(clone);
+                window.saveState();
+                window.updateStatus('Duplicated element');
+            } else if (action === 'up') {
+                const prev = el.previousElementSibling;
+                if (prev && prev.tagName !== 'STYLE' && prev.tagName !== 'SCRIPT') {
+                    el.parentNode.insertBefore(el, prev);
+                    window.saveState();
+                    window.renderLayers();
+                    window.updateStatus('Moved element up');
+                }
+            } else if (action === 'down') {
+                const next = el.nextElementSibling;
+                if (next && next.tagName !== 'SCRIPT') {
+                    el.parentNode.insertBefore(next, el);
+                    window.saveState();
+                    window.renderLayers();
+                    window.updateStatus('Moved element down');
+                }
+            } else if (action === 'link') {
+                window.applyRichText('createLink');
+            } else if (action === 'del') {
+                el.remove();
+                window.deselect();
+                window.saveState();
+                window.updateStatus('Deleted element');
+            }
+        };
+
+        window.applyRichText = (cmd, val) => {
+            if (!iframeDoc) return;
+            const el = window.selectedEl;
+
+            if (iframeDoc.queryCommandSupported && iframeDoc.queryCommandSupported(cmd) && document.activeElement && document.activeElement.isContentEditable) {
                 iframeDoc.execCommand(cmd, false, val);
                 return;
             }
 
-            // Fallback: Apply as CSS style to the whole element if just selected
             if (!el) return;
 
-            if (cmd === 'bold') el.style.fontWeight = el.style.fontWeight === 'bold' ? 'normal' : 'bold';
+            if (cmd === 'bold') el.style.fontWeight = (el.style.fontWeight === 'bold' || el.style.fontWeight === '700') ? '400' : '700';
             else if (cmd === 'italic') el.style.fontStyle = el.style.fontStyle === 'italic' ? 'normal' : 'italic';
-            else if (cmd === 'underline') el.style.textDecoration = el.style.textDecoration.includes('underline') ? 'none' : 'underline';
+            else if (cmd === 'underline') window.toggleTextDeco('underline');
             else if (cmd === 'justifyLeft') el.style.textAlign = 'left';
             else if (cmd === 'justifyCenter') el.style.textAlign = 'center';
             else if (cmd === 'justifyRight') el.style.textAlign = 'right';
             else if (cmd === 'foreColor') el.style.color = val;
             else if (cmd === 'fontName') el.style.fontFamily = val;
             else if (cmd === 'fontSize') {
-                // Map legacy font size 1-7 to px roughly
                 const sizes = { '1': '10px', '2': '13px', '3': '16px', '4': '18px', '5': '24px', '6': '32px', '7': '48px' };
-                if(sizes[val]) el.style.fontSize = sizes[val];
+                if (sizes[val]) el.style.fontSize = sizes[val];
             }
             else if (cmd === 'createLink') {
                 const url = prompt('Enter URL:', 'https://');
-                if(url) {
-                    if(el.tagName === 'A') el.href = url;
+                if (url) {
+                    if (el.tagName === 'A') el.href = url;
                     else {
-                        const a = document.createElement('a');
+                        const a = iframeDoc.createElement('a');
                         a.href = url;
                         a.innerHTML = el.innerHTML;
                         el.innerHTML = '';
@@ -2528,12 +3498,12 @@
                 }
             }
             else if (cmd === 'removeFormat') {
-                el.style.cssText = ''; // Clears inline styles
-                el.classList.add('canvas-el', 'selected'); // Restore editor class
+                el.style.cssText = '';
+                el.classList.add('canvas-el', 'selected');
             }
-            
+
             window.saveState();
-            window.renderProperties(); // Refresh sidebar to show changes
+            window.renderProperties();
         };
 
         window.pickAsset = (prop) => {
@@ -2541,19 +3511,24 @@
             window.openModal('asset-modal');
         };
 
-        window.selectElement = (el) => {
-            window.deselect(); // Clear previous
+        window.selectElement = (el, opts = {}) => {
+            if (window.selectedEl) {
+                window.selectedEl.classList.remove('selected');
+            }
             window.selectedEl = el;
             el.classList.add('selected');
-            
-            // If image, enable resizing
-            
+
+            // Auto-focus Style tab if currently on Page tab (unless explicitly staying on current tab)
+            if (!opts.keepTab && window.activeInspectorTab === 'page') {
+                window.switchSidebarTab('style');
+            }
+
             window.renderProperties();
             window.renderLayers();
         };
 
         window.deselect = () => {
-            if(window.selectedEl) {
+            if (window.selectedEl) {
                 window.selectedEl.classList.remove('selected');
                 window.selectedEl = null;
             }
@@ -2843,13 +3818,334 @@
             window.addElementHTML(el.outerHTML);
         };
 
-        // --- CANVAS ENGINE ---
-        window.initCanvas = (content) => {
-            const page = window.pages[window.activePageIndex];
-            let html = content || page.content;
-            
+        // --- CANVAS ENGINE & UNDO/REDO HISTORY SYSTEM ---
+        const MAX_HISTORY_STEPS = 60;
+        const HISTORY_DEBOUNCE_MS = 350;
+        let _isRestoringHistory = false;
+        let _historyDebounceTimer = null;
+        let _canvasObserver = null;
+
+        const isMacPlatform = /Mac|iPod|iPhone|iPad/.test(navigator.platform || navigator.userAgent || '');
+
+        const getElementPath = (el) => {
+            if (!el || !iframeDoc || !iframeDoc.body || !iframeDoc.body.contains(el)) return null;
+            const path = [];
+            let cur = el;
+            while (cur && cur !== iframeDoc.body) {
+                const parent = cur.parentElement;
+                if (!parent) return null;
+                path.unshift(Array.from(parent.children).indexOf(cur));
+                cur = parent;
+            }
+            return path;
+        };
+
+        const resolveElementPath = (path) => {
+            if (!Array.isArray(path) || !iframeDoc || !iframeDoc.body) return null;
+            let cur = iframeDoc.body;
+            for (const idx of path) {
+                if (!cur.children || idx < 0 || idx >= cur.children.length) return null;
+                cur = cur.children[idx];
+            }
+            return cur === iframeDoc.body ? null : cur;
+        };
+
+        const captureCleanSnapshot = () => {
+            if (!iframeDoc || !iframeDoc.documentElement) return null;
+            const clone = iframeDoc.documentElement.cloneNode(true);
+            clone.querySelectorAll('.selected').forEach(node => node.classList.remove('selected'));
+            return {
+                html: '<!DOCTYPE html>\n' + clone.outerHTML,
+                selectionPath: getElementPath(window.selectedEl)
+            };
+        };
+
+        const pauseCanvasObserver = () => {
+            if (_canvasObserver) _canvasObserver.disconnect();
+        };
+
+        const resumeCanvasObserver = () => {
+            if (!iframeDoc || !iframeDoc.body) return;
+            if (!_canvasObserver) {
+                _canvasObserver = new MutationObserver((mutations) => {
+                    if (_isRestoringHistory) return;
+                    const hasRealMutation = mutations.some((m) => {
+                        if (m.type === 'childList' || m.type === 'characterData') return true;
+                        if (m.type === 'attributes') {
+                            if (m.attributeName === 'class') {
+                                const oldCls = (m.oldValue || '').replace(/\b(selected|canvas-el)\b/g, '').replace(/\s+/g, ' ').trim();
+                                const newCls = (m.target.getAttribute('class') || '').replace(/\b(selected|canvas-el)\b/g, '').replace(/\s+/g, ' ').trim();
+                                return oldCls !== newCls;
+                            }
+                            return true;
+                        }
+                        return false;
+                    });
+                    if (hasRealMutation) {
+                        window.saveState({ debounced: true });
+                    }
+                });
+            }
+            _canvasObserver.observe(iframeDoc.body, {
+                childList: true,
+                subtree: true,
+                attributes: true,
+                attributeOldValue: true,
+                characterData: true
+            });
+        };
+
+        window.updateHistoryUI = () => {
+            const page = getCurrentPage();
+            const undoBtn = document.getElementById('undo-btn');
+            const redoBtn = document.getElementById('redo-btn');
+            if (!page) return;
+
+            const total = page.history.length;
+            const idx = page.historyIndex;
+            const canUndo = idx > 0;
+            const canRedo = idx >= 0 && idx < total - 1;
+            const mod = isMacPlatform ? '⌘' : 'Ctrl+';
+
+            if (undoBtn) {
+                undoBtn.disabled = !canUndo;
+                undoBtn.title = canUndo
+                    ? `Undo (${mod}Z) · Step ${idx + 1}/${total}`
+                    : `Undo (${mod}Z)`;
+            }
+            if (redoBtn) {
+                redoBtn.disabled = !canRedo;
+                redoBtn.title = canRedo
+                    ? `Redo (${isMacPlatform ? '⌘⇧Z' : 'Ctrl+Y / Ctrl+Shift+Z'}) · Step ${idx + 1}/${total}`
+                    : `Redo (${isMacPlatform ? '⌘⇧Z' : 'Ctrl+Y / Ctrl+Shift+Z'})`;
+            }
+        };
+
+        const commitHistorySnapshot = (page = getCurrentPage()) => {
+            if (_isRestoringHistory || !page || !iframeDoc || !iframeDoc.documentElement) return;
+            const snap = captureCleanSnapshot();
+            if (!snap) return;
+
+            page.content = snap.html;
+
+            const current = page.history[page.historyIndex];
+            if (current && current.html === snap.html) {
+                current.selectionPath = snap.selectionPath;
+                window.updateHistoryUI();
+                return;
+            }
+
+            // Discard redo branch on new edit
+            if (page.historyIndex < page.history.length - 1) {
+                page.history = page.history.slice(0, page.historyIndex + 1);
+            }
+
+            page.history.push(snap);
+            if (page.history.length > MAX_HISTORY_STEPS) {
+                page.history.shift();
+            }
+            page.historyIndex = page.history.length - 1;
+            window.updateHistoryUI();
+        };
+
+        window.flushPendingHistory = () => {
+            if (_historyDebounceTimer) {
+                clearTimeout(_historyDebounceTimer);
+                _historyDebounceTimer = null;
+                commitHistorySnapshot();
+            }
+        };
+
+        window.saveState = (options = {}) => {
+            if (_isRestoringHistory || !iframeDoc || !iframeDoc.documentElement) return;
+            const page = getCurrentPage();
+            if (!page) return;
+
+            if (options && options.debounced) {
+                // Keep page.content fresh immediately, coalesce history push
+                page.content = '<!DOCTYPE html>\n' + iframeDoc.documentElement.outerHTML;
+                if (_historyDebounceTimer) clearTimeout(_historyDebounceTimer);
+                _historyDebounceTimer = setTimeout(() => {
+                    _historyDebounceTimer = null;
+                    commitHistorySnapshot(page);
+                }, HISTORY_DEBOUNCE_MS);
+                return;
+            }
+
+            if (_historyDebounceTimer) {
+                clearTimeout(_historyDebounceTimer);
+                _historyDebounceTimer = null;
+            }
+            commitHistorySnapshot(page);
+        };
+
+        const restoreHistorySnapshot = (snapshot) => {
+            if (!snapshot || !iframeDoc || !iframeDoc.body) return;
+
+            _isRestoringHistory = true;
+            pauseCanvasObserver();
+
+            try {
+                const scroller = iframeDoc.scrollingElement || iframeDoc.documentElement;
+                const prevScrollTop = scroller ? scroller.scrollTop : 0;
+                const prevScrollLeft = scroller ? scroller.scrollLeft : 0;
+
+                const parsed = new DOMParser().parseFromString(snapshot.html, 'text/html');
+
+                if (parsed.title !== iframeDoc.title) {
+                    iframeDoc.title = parsed.title;
+                }
+
+                // Sync head styles/meta only when changed to prevent stylesheet flash
+                if (parsed.head && iframeDoc.head && iframeDoc.head.innerHTML !== parsed.head.innerHTML) {
+                    iframeDoc.head.innerHTML = parsed.head.innerHTML;
+                }
+
+                // Sync body attributes & innerHTML in-place (instant, flicker-free)
+                if (parsed.body) {
+                    Array.from(iframeDoc.body.attributes).forEach(attr => {
+                        if (!parsed.body.hasAttribute(attr.name)) {
+                            iframeDoc.body.removeAttribute(attr.name);
+                        }
+                    });
+                    Array.from(parsed.body.attributes).forEach(attr => {
+                        iframeDoc.body.setAttribute(attr.name, attr.value);
+                    });
+                    iframeDoc.body.innerHTML = parsed.body.innerHTML;
+                }
+
+                // Re-ensure editor interaction classes
+                window.processLayerization(iframeDoc.body);
+
+                // Restore selection if the element exists in the restored DOM
+                window.selectedEl = null;
+                const restoredEl = resolveElementPath(snapshot.selectionPath);
+                if (restoredEl) {
+                    window.selectedEl = restoredEl;
+                    restoredEl.classList.add('selected');
+                }
+
+                if (scroller) {
+                    scroller.scrollTop = prevScrollTop;
+                    scroller.scrollLeft = prevScrollLeft;
+                }
+
+                const page = getCurrentPage();
+                if (page) page.content = snapshot.html;
+            } finally {
+                _isRestoringHistory = false;
+                resumeCanvasObserver();
+            }
+
+            window.renderProperties();
+            window.renderLayers();
+            window.updateHistoryUI();
+        };
+
+        window.undo = () => {
+            window.flushPendingHistory();
+            const page = getCurrentPage();
+            if (!page || page.historyIndex <= 0) return false;
+
+            page.historyIndex -= 1;
+            restoreHistorySnapshot(page.history[page.historyIndex]);
+            window.playSound('pop');
+            window.updateStatus(`Undo (${page.historyIndex + 1}/${page.history.length})`);
+            return true;
+        };
+
+        window.redo = () => {
+            window.flushPendingHistory();
+            const page = getCurrentPage();
+            if (!page || page.historyIndex >= page.history.length - 1) return false;
+
+            page.historyIndex += 1;
+            restoreHistorySnapshot(page.history[page.historyIndex]);
+            window.playSound('pop');
+            window.updateStatus(`Redo (${page.historyIndex + 1}/${page.history.length})`);
+            return true;
+        };
+
+        const isEditableTarget = (target) => {
+            if (!target) return false;
+            const tag = target.tagName;
+            if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return true;
+            if (target.isContentEditable) return true;
+            return Boolean(target.closest && target.closest('[contenteditable="true"]'));
+        };
+
+        const handleGlobalShortcut = (e) => {
+            // Do not hijack shortcuts while a modal is open or user is typing in an input/contentEditable
+            if (document.querySelector('.modal.active')) return;
+            if (isEditableTarget(e.target)) return;
+
+            const modKey = e.ctrlKey || e.metaKey;
+            const key = (e.key || '').toLowerCase();
+
+            // Undo: Ctrl+Z / Cmd+Z
+            if (modKey && !e.altKey && key === 'z' && !e.shiftKey) {
+                e.preventDefault();
+                window.undo();
+                return;
+            }
+
+            // Redo: Ctrl+Shift+Z / Cmd+Shift+Z or Ctrl+Y / Cmd+Y
+            if (modKey && !e.altKey && ((key === 'z' && e.shiftKey) || (key === 'y' && !e.shiftKey))) {
+                e.preventDefault();
+                window.redo();
+                return;
+            }
+
+            // Duplicate: Ctrl+D / Cmd+D
+            if (modKey && !e.altKey && key === 'd' && window.selectedEl) {
+                e.preventDefault();
+                window.ctxAction('dup');
+                return;
+            }
+
+            // Copy / Cut / Paste selected element (only when no text selection is active)
+            const hasTextSelection = Boolean(
+                (window.getSelection && window.getSelection().toString()) ||
+                (iframeDoc && iframeDoc.getSelection && iframeDoc.getSelection().toString())
+            );
+            if (modKey && !e.altKey && !e.shiftKey && !hasTextSelection) {
+                if (key === 'c' && window.selectedEl) {
+                    e.preventDefault();
+                    window.ctxAction('copy');
+                    return;
+                }
+                if (key === 'x' && window.selectedEl) {
+                    e.preventDefault();
+                    window.ctxAction('cut');
+                    return;
+                }
+                if (key === 'v' && window.clipboardEl) {
+                    e.preventDefault();
+                    window.ctxAction('paste');
+                    return;
+                }
+            }
+
+            // Delete selected element: Delete / Backspace
+            if (!modKey && !e.altKey && (e.key === 'Delete' || e.key === 'Backspace') && window.selectedEl) {
+                e.preventDefault();
+                window.ctxAction('del');
+                return;
+            }
+
+            // Escape: Deselect
+            if (e.key === 'Escape' && window.selectedEl) {
+                e.preventDefault();
+                window.deselect();
+            }
+        };
+
+        window.initCanvas = (content, options = {}) => {
+            const page = getCurrentPage();
+            let html = content !== undefined && content !== null ? content : page.content;
+
             // Default Template if empty
-            if(!html || html.trim() === '') {
+            if (!html || html.trim() === '') {
                 html = `<!DOCTYPE html>
 <html>
 <head>
@@ -2876,84 +4172,98 @@
 </html>`;
             }
 
+            pauseCanvasObserver();
+            if (_historyDebounceTimer) {
+                clearTimeout(_historyDebounceTimer);
+                _historyDebounceTimer = null;
+            }
+
             // Load into Iframe
             iframe.srcdoc = html;
-            
+
             iframe.onload = () => {
                 iframeDoc = iframe.contentDocument;
-                
-                // Inject Editor Styles if missing
-                if(!iframeDoc.getElementById('coai-editor-styles')) {
-                    const style = iframeDoc.createElement('style');
-                    style.id = 'coai-editor-styles';
-                    style.innerHTML = `
-                        .selected { outline: 2px solid #00f0ff !important; position: relative; }
-                        .canvas-el { transition: all 0.2s; }
-                        .canvas-el:hover { outline: 1px dashed rgba(255, 0, 204, 0.5); }
-                        body { min-height: 100vh; }
-                    `;
-                    iframeDoc.head.appendChild(style);
-                }
+                _isRestoringHistory = true;
 
-                // Apply Global Theme Settings
-                if (window.applyGlobalThemeToIframe) {
-                    window.applyGlobalThemeToIframe();
-                }
-
-                // Attach Event Listeners
-                iframeDoc.body.addEventListener('click', (e) => {
-                    e.preventDefault();
-                    e.stopPropagation();
-                    let target = e.target;
-                    // Traverse up if text node or non-element
-                    if(target.nodeType !== 1) target = target.parentElement;
-                    
-                    if(target && target !== iframeDoc.body && target !== iframeDoc.documentElement) {
-                        window.selectElement(target);
-                    } else {
-                        window.deselect();
+                try {
+                    // Inject Editor Styles if missing
+                    if (!iframeDoc.getElementById('coai-editor-styles')) {
+                        const style = iframeDoc.createElement('style');
+                        style.id = 'coai-editor-styles';
+                        style.innerHTML = `
+                            .selected { outline: 2px solid #00f0ff !important; position: relative; }
+                            .canvas-el { transition: all 0.2s; }
+                            .canvas-el:hover { outline: 1px dashed rgba(255, 0, 204, 0.5); }
+                            body { min-height: 100vh; }
+                        `;
+                        iframeDoc.head.appendChild(style);
                     }
-                });
 
-                // Initialize Elements
-                window.processLayerization(iframeDoc.body);
+                    // Apply Global Theme Settings (only if not already stored in restored page)
+                    if (window.applyGlobalThemeToIframe && !iframeDoc.getElementById('coai-global-theme')) {
+                        window.applyGlobalThemeToIframe();
+                    }
+
+                    // Attach Click Selection Listener
+                    iframeDoc.body.addEventListener('click', (e) => {
+                        e.preventDefault();
+                        e.stopPropagation();
+                        let target = e.target;
+                        if (target.nodeType !== 1) target = target.parentElement;
+
+                        if (target && target !== iframeDoc.body && target !== iframeDoc.documentElement) {
+                            window.selectElement(target);
+                        } else {
+                            window.deselect();
+                        }
+                    });
+
+                    // Attach Keyboard Shortcuts inside the iframe so Ctrl+Z / Ctrl+Y work when canvas has focus
+                    iframeDoc.addEventListener('keydown', handleGlobalShortcut);
+
+                    // Initialize Elements
+                    window.processLayerization(iframeDoc.body);
+                } finally {
+                    _isRestoringHistory = false;
+                }
+
+                // Initialize baseline snapshot if page has no history yet, or record if explicitly reset/loaded
+                if (!options.preserveHistory || page.history.length === 0) {
+                    commitHistorySnapshot(page);
+                } else {
+                    window.updateHistoryUI();
+                }
+
+                resumeCanvasObserver();
+                window.renderProperties();
                 window.renderLayers();
-                window.saveState(); // Save initial state
             };
         };
 
         window.addElementHTML = (html) => {
-            if(!iframeDoc) return;
-            
+            if (!iframeDoc) return;
+
             const div = document.createElement('div');
             div.innerHTML = html;
-            
+
             const fragments = [];
-            while(div.firstChild) {
+            while (div.firstChild) {
                 const child = div.firstChild;
-                // If it's a text node with only whitespace, ignore? No, might be important.
-                // But mostly we care about elements.
-                // For simplicity, valid elements:
-                if(child.nodeType === 1) {
+                if (child.nodeType === 1) {
                     window.processLayerization(child);
                     fragments.push(child);
                 }
                 div.removeChild(child);
             }
-            
-            // Append
-            const container = window.selectedEl && window.selectedEl.tagName === 'DIV' ? window.selectedEl : iframeDoc.body;
-            
-            fragments.forEach(el => container.appendChild(el));
-            
-            if(fragments.length > 0) window.selectElement(fragments[0]);
-            window.saveState();
-        };
 
-        window.saveState = () => {
-            if(iframeDoc && iframeDoc.documentElement) {
-                window.pages[window.activePageIndex].content = iframeDoc.documentElement.outerHTML;
-            }
+            const container = window.selectedEl && window.selectedEl.tagName === 'DIV' ? window.selectedEl : iframeDoc.body;
+
+            pauseCanvasObserver();
+            fragments.forEach(el => container.appendChild(el));
+            resumeCanvasObserver();
+
+            if (fragments.length > 0) window.selectElement(fragments[0]);
+            window.saveState();
         };
 
         // Also define window.getCanvasDoc for the external scripts
@@ -3018,39 +4328,56 @@
 
         window.updateGlobalTheme = () => {
             window.applyGlobalThemeToIframe();
+            if (window.activeInspectorTab === 'page') {
+                window.renderPagePanel();
+            }
         };
 
         window.addGoogleFont = () => {
-             const fontName = document.getElementById('gf-name').value;
-             if(!fontName) return;
-             
-             if(iframeDoc) {
-                 const link = iframeDoc.createElement('link');
-                 link.rel = 'stylesheet';
-                 link.href = 'https://fonts.googleapis.com/css2?family=' + fontName.replace(/ /g, '+') + '&display=swap';
-                 iframeDoc.head.appendChild(link);
-                 window.updateStatus(`Font ${fontName} added!`);
-             }
+            const fontName = (document.getElementById('gf-name')?.value || '').trim();
+            if (!fontName) return;
+
+            if (iframeDoc) {
+                const link = iframeDoc.createElement('link');
+                link.rel = 'stylesheet';
+                link.href = 'https://fonts.googleapis.com/css2?family=' + fontName.replace(/ /g, '+') + '&display=swap';
+                iframeDoc.head.appendChild(link);
+            }
+
+            if (!window.customFonts.includes(fontName)) {
+                window.customFonts.push(fontName);
+                ['gs-body-font', 'gs-h-font'].forEach(selId => {
+                    const sel = document.getElementById(selId);
+                    if (sel) {
+                        const opt = document.createElement('option');
+                        opt.value = `'${fontName}', sans-serif`;
+                        opt.textContent = fontName;
+                        sel.appendChild(opt);
+                    }
+                });
+            }
+
+            window.renderProperties();
+            window.updateStatus(`Font ${fontName} added!`);
         };
 
         window.applyGlobalThemeToIframe = () => {
-            if(!iframeDoc) return;
-            
+            if (!iframeDoc) return;
+
             let styleTag = iframeDoc.getElementById('coai-global-theme');
-            if(!styleTag) {
+            if (!styleTag) {
                 styleTag = iframeDoc.createElement('style');
                 styleTag.id = 'coai-global-theme';
                 iframeDoc.head.appendChild(styleTag);
             }
-            
-            // Gather CSS Variables
-            let rootVars = ':root {\\n';
-            Object.keys(window.cssVariables).forEach(key => {
-                rootVars += `    ${key}: ${window.cssVariables[key]};\\n`;
-            });
-            rootVars += '}\\n\\n';
 
-            // Gather standard properties
+            // Gather CSS Variables
+            let rootVars = ':root {\n';
+            Object.keys(window.cssVariables).forEach(key => {
+                rootVars += `    ${key}: ${window.cssVariables[key]};\n`;
+            });
+            rootVars += '}\n\n';
+
             const bodyBg = document.getElementById('gs-body-bg')?.value || '#0a0a12';
             const bodyColor = document.getElementById('gs-body-text')?.value || '#ffffff';
             const bodyFont = document.getElementById('gs-body-font')?.value || 'inherit';
@@ -3067,7 +4394,7 @@
             const linkDec = document.getElementById('gs-link-dec')?.value || 'underline';
 
             const radiusDisplay = document.getElementById('val-gs-btn-radius');
-            if(radiusDisplay) {
+            if (radiusDisplay) {
                 radiusDisplay.innerText = btnRad + 'px';
             }
 
@@ -3093,41 +4420,540 @@ a {
     text-decoration: ${linkDec};
 }
             `;
-            
-            window.saveState();
+
+            window.saveState({ debounced: true });
+        };
+
+        window.openSettingsModal = () => {
+            if (iframeDoc) {
+                const titleInput = document.getElementById('page-title-input');
+                const descInput = document.getElementById('page-desc-input');
+                const keysInput = document.getElementById('page-keywords-input');
+                const favInput = document.getElementById('page-favicon-input');
+                if (titleInput) titleInput.value = iframeDoc.title || '';
+                if (descInput) descInput.value = iframeDoc.querySelector('meta[name="description"]')?.getAttribute('content') || '';
+                if (keysInput) keysInput.value = iframeDoc.querySelector('meta[name="keywords"]')?.getAttribute('content') || '';
+                if (favInput) favInput.value = iframeDoc.querySelector('link[rel="icon"]')?.getAttribute('href') || '';
+            }
+            window.openModal('settings-modal');
         };
 
         window.savePageSettings = () => {
-            if(!iframeDoc) return;
-            const title = document.getElementById('page-title-input').value;
-            const desc = document.getElementById('page-desc-input').value;
-            const keys = document.getElementById('page-keywords-input').value;
-            
-            if(title) iframeDoc.title = title;
+            if (!iframeDoc) return;
+            const title = document.getElementById('page-title-input')?.value || '';
+            const desc = document.getElementById('page-desc-input')?.value || '';
+            const keys = document.getElementById('page-keywords-input')?.value || '';
+            const fav = document.getElementById('page-favicon-input')?.value || '';
+
+            if (title) iframeDoc.title = title;
+
+            const setMeta = (name, content) => {
+                let tag = iframeDoc.querySelector(`meta[name="${name}"]`);
+                if (!content) { if (tag) tag.remove(); return; }
+                if (!tag) {
+                    tag = iframeDoc.createElement('meta');
+                    tag.setAttribute('name', name);
+                    iframeDoc.head.appendChild(tag);
+                }
+                tag.setAttribute('content', content);
+            };
+            setMeta('description', desc);
+            setMeta('keywords', keys);
+
+            if (fav) {
+                let icon = iframeDoc.querySelector('link[rel="icon"]');
+                if (!icon) {
+                    icon = iframeDoc.createElement('link');
+                    icon.setAttribute('rel', 'icon');
+                    iframeDoc.head.appendChild(icon);
+                }
+                icon.setAttribute('href', fav);
+            }
+
+            window.saveState();
+            window.renderPagePanel();
             window.closeModal('settings-modal');
-            window.updateStatus('Settings saved');
+            window.updateStatus('Page settings saved');
+        };
+
+        window.togglePreview = () => {
+            document.body.classList.toggle('preview-mode');
+        };
+
+        window.toggleSound = () => {
+            window.soundEnabled = !window.soundEnabled;
+            const btn = document.getElementById('sound-toggle-btn');
+            if (btn) btn.innerText = window.soundEnabled ? '🔊' : '🔇';
+        };
+
+        window.applyCustomCSS = () => {
+            if (!iframeDoc) return;
+            const cssVal = document.getElementById('css-editor')?.value || '';
+            let tag = iframeDoc.getElementById('coai-custom-css');
+            if (!tag) {
+                tag = iframeDoc.createElement('style');
+                tag.id = 'coai-custom-css';
+                iframeDoc.head.appendChild(tag);
+            }
+            tag.textContent = cssVal;
+            window.saveState();
+            window.updateStatus('Custom CSS applied');
+        };
+
+        window.applyCustomJS = () => {
+            if (!iframeDoc) return;
+            const jsVal = document.getElementById('js-editor')?.value || '';
+            const old = iframeDoc.getElementById('coai-custom-js');
+            if (old) old.remove();
+            if (jsVal.trim()) {
+                const script = iframeDoc.createElement('script');
+                script.id = 'coai-custom-js';
+                script.textContent = jsVal;
+                iframeDoc.body.appendChild(script);
+            }
+            window.saveState();
+            window.updateStatus('Custom JS applied');
+        };
+
+        window.applyJsPreset = (code) => {
+            const editor = document.getElementById('js-editor');
+            if (editor) editor.value = (editor.value ? editor.value + '\n\n' : '') + code;
+            window.applyCustomJS();
+        };
+
+        window.switchJsTab = (tab) => {
+            const modal = document.getElementById('js-modal');
+            if (!modal) return;
+            modal.querySelectorAll('.css-tab-btn').forEach(btn => {
+                btn.classList.toggle('active', (btn.getAttribute('onclick') || '').includes(`'${tab}'`));
+            });
+            ['effects', 'cursors', 'utils'].forEach(t => {
+                const pane = document.getElementById(`js-tab-${t}`);
+                if (pane) pane.style.display = t === tab ? 'grid' : 'none';
+            });
+        };
+
+        window.switchAssetTab = (tab) => {
+            const modal = document.getElementById('asset-modal');
+            if (!modal) return;
+            modal.querySelectorAll('.asset-tab').forEach(btn => {
+                btn.classList.toggle('active', (btn.getAttribute('onclick') || '').includes(`'${tab}'`));
+            });
+            ['github', 'neocities', 'upload'].forEach(t => {
+                const pane = document.getElementById(`tab-${t}`);
+                if (pane) pane.style.display = t === tab ? 'block' : 'none';
+            });
+        };
+
+        const applyPickedOrInsertedAsset = (url, name = '') => {
+            if (!url) return;
+            if (window.assetPickMode && window.assetPickMode.el) {
+                const { prop, el } = window.assetPickMode;
+                window.selectedEl = el;
+                window.updateProp(prop, prop === 'style.backgroundImage' ? `url(${url})` : url);
+                window.assetPickMode = null;
+                window.closeModal('asset-modal');
+                window.updateStatus(`Applied asset: ${name || url}`);
+                return;
+            }
+
+            const ext = (name || url).split('?')[0].split('.').pop().toLowerCase();
+            if (['png', 'jpg', 'jpeg', 'gif', 'webp', 'svg', 'ico', 'bmp', 'avif'].includes(ext)) {
+                window.addElementHTML(`<img src="${escapeHtml(url)}" alt="${escapeHtml(name)}" style="max-width:100%;">`);
+            } else if (['mp3', 'wav', 'ogg', 'm4a', 'flac'].includes(ext)) {
+                window.addElementHTML(`<audio controls src="${escapeHtml(url)}"></audio>`);
+            } else if (['mp4', 'webm', 'mov', 'ogv'].includes(ext)) {
+                window.addElementHTML(`<video controls src="${escapeHtml(url)}" style="max-width:100%;"></video>`);
+            } else {
+                window.addElementHTML(`<a href="${escapeHtml(url)}" target="_blank" rel="noopener noreferrer">${escapeHtml(name || url)}</a>`);
+            }
+            window.closeModal('asset-modal');
+            window.updateStatus(`Inserted asset: ${name || url}`);
+        };
+
+        const renderAssetCard = (grid, { name, url, isDir, onClick }) => {
+            const card = document.createElement('div');
+            card.className = 'asset-card';
+            card.title = name;
+            const ext = name.split('.').pop().toLowerCase();
+            const isImg = !isDir && ['png', 'jpg', 'jpeg', 'gif', 'webp', 'svg', 'ico', 'bmp', 'avif'].includes(ext);
+            const icon = isDir ? '📁'
+                : ['mp3', 'wav', 'ogg', 'm4a', 'flac'].includes(ext) ? '🎵'
+                : ['mp4', 'webm', 'mov', 'ogv'].includes(ext) ? '🎬'
+                : ['html', 'htm', 'css', 'js', 'json'].includes(ext) ? '📄'
+                : '📎';
+
+            if (isImg && url) {
+                const img = document.createElement('img');
+                img.className = 'asset-thumb';
+                img.src = url;
+                img.alt = name;
+                img.loading = 'lazy';
+                img.referrerPolicy = 'no-referrer';
+                card.appendChild(img);
+            } else {
+                const iconEl = document.createElement('div');
+                iconEl.style.fontSize = '28px';
+                iconEl.style.height = '60px';
+                iconEl.style.display = 'flex';
+                iconEl.style.alignItems = 'center';
+                iconEl.style.justifyContent = 'center';
+                iconEl.textContent = icon;
+                card.appendChild(iconEl);
+            }
+
+            const label = document.createElement('div');
+            label.className = 'asset-name';
+            label.textContent = name;
+            card.appendChild(label);
+
+            card.addEventListener('click', onClick);
+            grid.appendChild(card);
+        };
+
+        window.fetchGithubAssets = async (path = '') => {
+            const user = (document.getElementById('gh-user')?.value || '').trim();
+            const repo = (document.getElementById('gh-repo')?.value || '').trim();
+            const grid = document.getElementById('gh-grid');
+            const crumbs = document.getElementById('gh-breadcrumbs');
+            if (!grid) return;
+
+            if (!user || !repo) {
+                grid.innerHTML = '<div style="grid-column: 1/-1; text-align: center; color: var(--text-dim); padding: 20px;">Enter both a GitHub username and repository name.</div>';
+                return;
+            }
+
+            const cleanPath = String(path || '').replace(/^\/+|\/+$/g, '');
+
+            if (crumbs) {
+                crumbs.innerHTML = '';
+                const rootSpan = document.createElement('span');
+                rootSpan.className = 'gh-crumb';
+                rootSpan.textContent = 'root';
+                rootSpan.addEventListener('click', () => window.fetchGithubAssets(''));
+                crumbs.appendChild(rootSpan);
+                crumbs.appendChild(document.createTextNode(' / '));
+
+                if (cleanPath) {
+                    const parts = cleanPath.split('/');
+                    parts.forEach((part, idx) => {
+                        const subPath = parts.slice(0, idx + 1).join('/');
+                        const partSpan = document.createElement('span');
+                        partSpan.className = 'gh-crumb';
+                        partSpan.textContent = part;
+                        partSpan.addEventListener('click', () => window.fetchGithubAssets(subPath));
+                        crumbs.appendChild(partSpan);
+                        crumbs.appendChild(document.createTextNode(' / '));
+                    });
+                }
+            }
+
+            grid.innerHTML = '<div style="grid-column: 1/-1; text-align: center; color: var(--text-dim); padding: 20px;">Loading repository files...</div>';
+
+            try {
+                const encodedPath = cleanPath ? '/' + cleanPath.split('/').map(encodeURIComponent).join('/') : '';
+                const apiUrl = `https://api.github.com/repos/${encodeURIComponent(user)}/${encodeURIComponent(repo)}/contents${encodedPath}`;
+                const res = await fetch(apiUrl, { headers: { 'Accept': 'application/vnd.github.v3+json' } });
+
+                if (!res.ok) {
+                    const errText = res.status === 404
+                        ? 'Repository or path not found (or repository is private).'
+                        : res.status === 403
+                            ? 'GitHub API rate limit reached. Try again later.'
+                            : `GitHub API returned status ${res.status}.`;
+                    grid.innerHTML = `<div style="grid-column: 1/-1; text-align: center; color: #ff6b81; padding: 20px;">${escapeHtml(errText)}</div>`;
+                    return;
+                }
+
+                const items = await res.json();
+                if (!Array.isArray(items) || items.length === 0) {
+                    grid.innerHTML = '<div style="grid-column: 1/-1; text-align: center; color: var(--text-dim); padding: 20px;">No files found in this folder.</div>';
+                    return;
+                }
+
+                // Sort directories first, then alphabetically
+                items.sort((a, b) => {
+                    if (a.type === 'dir' && b.type !== 'dir') return -1;
+                    if (a.type !== 'dir' && b.type === 'dir') return 1;
+                    return a.name.localeCompare(b.name);
+                });
+
+                grid.innerHTML = '';
+                items.forEach(item => {
+                    const isDir = item.type === 'dir';
+                    const fileUrl = item.download_url || item.html_url || '';
+                    renderAssetCard(grid, {
+                        name: item.name,
+                        url: fileUrl,
+                        isDir,
+                        onClick: () => {
+                            if (isDir) {
+                                window.fetchGithubAssets(item.path);
+                            } else {
+                                applyPickedOrInsertedAsset(fileUrl, item.name);
+                            }
+                        }
+                    });
+                });
+
+                window.updateStatus(`Loaded ${items.length} items from ${user}/${repo}`);
+            } catch (err) {
+                console.error('GitHub asset fetch failed:', err);
+                grid.innerHTML = `<div style="grid-column: 1/-1; text-align: center; color: #ff6b81; padding: 20px;">Failed to connect to GitHub: ${escapeHtml(err.message)}</div>`;
+            }
+        };
+
+        window.fetchNeocitiesAssets = async () => {
+            const grid = document.getElementById('neocities-asset-grid');
+            if (!grid) return;
+
+            let apiKey = (document.getElementById('neocities-api-key')?.value || '').trim();
+            let siteName = '';
+            try {
+                const saved = JSON.parse(localStorage.getItem('neocities-config') || '{}');
+                if (!apiKey && saved.apiKey) apiKey = saved.apiKey;
+                if (saved.siteInfo && saved.siteInfo.sitename) siteName = saved.siteInfo.sitename;
+            } catch (_) {
+                // ignore malformed storage
+            }
+
+            if (!apiKey) {
+                grid.innerHTML = '<div style="grid-column: 1/-1; text-align: center; color: var(--text-dim); padding: 20px;">Configure your Neocities API key in Deploy settings first.</div>';
+                return;
+            }
+
+            grid.innerHTML = '<div style="grid-column: 1/-1; text-align: center; color: var(--text-dim); padding: 20px;">Loading Neocities assets...</div>';
+
+            try {
+                const headers = { 'Authorization': `Bearer ${apiKey}` };
+                if (!siteName) {
+                    const infoRes = await fetch('https://neocities.org/api/info', { headers });
+                    if (infoRes.ok) {
+                        const infoData = await infoRes.json();
+                        siteName = infoData?.info?.sitename || '';
+                    }
+                }
+
+                const res = await fetch('https://neocities.org/api/list', { headers });
+                if (!res.ok) {
+                    throw new Error(`Neocities API returned status ${res.status}`);
+                }
+                const data = await res.json();
+                const files = (data.files || []).filter(f => !f.is_directory);
+
+                if (files.length === 0) {
+                    grid.innerHTML = '<div style="grid-column: 1/-1; text-align: center; color: var(--text-dim); padding: 20px;">No files found on your Neocities site.</div>';
+                    return;
+                }
+
+                grid.innerHTML = '';
+                files.forEach(file => {
+                    const fileUrl = siteName
+                        ? `https://${siteName}.neocities.org/${file.path}`
+                        : file.path;
+                    renderAssetCard(grid, {
+                        name: file.path,
+                        url: fileUrl,
+                        isDir: false,
+                        onClick: () => applyPickedOrInsertedAsset(fileUrl, file.path)
+                    });
+                });
+
+                window.updateStatus(`Loaded ${files.length} Neocities assets`);
+            } catch (err) {
+                console.error('Neocities asset fetch failed:', err);
+                grid.innerHTML = `<div style="grid-column: 1/-1; text-align: center; color: #ff6b81; padding: 20px;">Could not load Neocities assets: ${escapeHtml(err.message)}</div>`;
+            }
+        };
+
+        window.insertAssetFromUrl = (kind) => {
+            const url = (document.getElementById('asset-url-input')?.value || '').trim();
+            if (!url) return;
+
+            if (window.assetPickMode && window.assetPickMode.el) {
+                const { prop, el } = window.assetPickMode;
+                window.selectedEl = el;
+                window.updateProp(prop, prop === 'style.backgroundImage' ? `url(${url})` : url);
+                window.assetPickMode = null;
+                window.closeModal('asset-modal');
+                return;
+            }
+
+            if (kind === 'img') window.addElementHTML(`<img src="${escapeHtml(url)}" style="max-width:100%;">`);
+            else if (kind === 'audio') window.addElementHTML(`<audio controls src="${escapeHtml(url)}"></audio>`);
+            else if (kind === 'video') window.addElementHTML(`<video controls src="${escapeHtml(url)}" style="max-width:100%;"></video>`);
+            else if (kind === 'iframe') window.addElementHTML(`<iframe src="${escapeHtml(url)}" style="width:100%; height:300px; border:1px solid #333;"></iframe>`);
+            else if (kind === 'html') window.addElementHTML(url);
+            window.closeModal('asset-modal');
+        };
+
+        window.handleFileUpload = (input) => {
+            const file = input?.files?.[0];
+            if (!file) return;
+            const reader = new FileReader();
+            reader.onload = (e) => {
+                const dataUrl = e.target.result;
+                if (window.assetPickMode && window.assetPickMode.el) {
+                    const { prop, el } = window.assetPickMode;
+                    window.selectedEl = el;
+                    window.updateProp(prop, prop === 'style.backgroundImage' ? `url(${dataUrl})` : dataUrl);
+                    window.assetPickMode = null;
+                } else if (file.type.startsWith('image/')) {
+                    window.addElementHTML(`<img src="${dataUrl}" style="max-width:100%;">`);
+                } else if (file.type.startsWith('audio/')) {
+                    window.addElementHTML(`<audio controls src="${dataUrl}"></audio>`);
+                } else if (file.type.startsWith('video/')) {
+                    window.addElementHTML(`<video controls src="${dataUrl}" style="max-width:100%;"></video>`);
+                } else if (file.name.endsWith('.html')) {
+                    window.addElementHTML(dataUrl);
+                }
+                window.closeModal('asset-modal');
+            };
+            if (file.name.endsWith('.html')) reader.readAsText(file);
+            else reader.readAsDataURL(file);
+        };
+
+        window.openSourceModal = () => {
+            if (iframeDoc) {
+                const clone = iframeDoc.body.cloneNode(true);
+                clone.querySelectorAll('.canvas-el, .selected').forEach(n => n.classList.remove('canvas-el', 'selected'));
+                const htmlEd = document.getElementById('html-source-editor');
+                const cssEd = document.getElementById('css-source-editor');
+                const jsEd = document.getElementById('js-source-editor');
+                if (htmlEd) htmlEd.value = clone.innerHTML.trim();
+                if (cssEd) cssEd.value = document.getElementById('css-editor')?.value || '';
+                if (jsEd) jsEd.value = document.getElementById('js-editor')?.value || '';
+            }
+            window.openModal('source-modal');
+        };
+
+        window.switchSourceTab = (tab) => {
+            const modal = document.getElementById('source-modal');
+            if (!modal) return;
+            modal.querySelectorAll('.tab-btn').forEach(btn => {
+                btn.classList.toggle('active', (btn.getAttribute('onclick') || '').includes(`'${tab}'`));
+            });
+            ['html', 'css', 'js'].forEach(t => {
+                const pane = document.getElementById(`source-tab-${t}`);
+                if (pane) pane.style.display = t === tab ? 'flex' : 'none';
+            });
+        };
+
+        window.updateSourceFromModal = () => {
+            if (!iframeDoc) return;
+            const htmlVal = document.getElementById('html-source-editor')?.value || '';
+            const cssVal = document.getElementById('css-source-editor')?.value || '';
+            const jsVal = document.getElementById('js-source-editor')?.value || '';
+            iframeDoc.body.innerHTML = htmlVal;
+            if (document.getElementById('auto-layerize-check')?.checked) {
+                window.processLayerization(iframeDoc.body);
+            }
+            const cssEd = document.getElementById('css-editor');
+            const jsEd = document.getElementById('js-editor');
+            if (cssEd) cssEd.value = cssVal;
+            if (jsEd) jsEd.value = jsVal;
+            window.applyCustomCSS();
+            window.applyCustomJS();
+            window.deselect();
+            window.renderLayers();
+            window.closeModal('source-modal');
+            window.updateStatus('Source updated');
+        };
+
+        window.filterToolbox = () => {
+            const query = document.getElementById('toolbox-search').value.toLowerCase();
+            const categories = document.querySelectorAll('.toolbox .tool-category');
+            const grids = document.querySelectorAll('.toolbox .tool-grid');
+
+            for (let i = 0; i < grids.length; i++) {
+                const category = categories[i];
+                const grid = grids[i];
+                let hasVisibleItems = false;
+
+                const items = grid.querySelectorAll('.tool-item');
+                items.forEach(item => {
+                    const label = item.querySelector('.tool-label').textContent.toLowerCase();
+                    if (label.includes(query)) {
+                        item.style.display = '';
+                        hasVisibleItems = true;
+                    } else {
+                        item.style.display = 'none';
+                    }
+                });
+
+                if (hasVisibleItems) {
+                    if (category) category.style.display = '';
+                    grid.style.display = '';
+                } else {
+                    if (category) category.style.display = 'none';
+                    grid.style.display = 'none';
+                }
+            }
         };
 
         // --- INITIALIZATION ---
         window.setupEventListeners = () => {
-             document.getElementById('ai-manifest-run-btn').addEventListener('click', window.handleAiManifest);
-             document.getElementById('ai-img-gen-btn').addEventListener('click', window.handleAiImageGen);
-             
-             // Tool dragging
-             document.querySelectorAll('.tool-item').forEach(tool => {
-                 tool.addEventListener('dragstart', (e) => {
-                     e.dataTransfer.setData('type', tool.dataset.type);
-                 });
-                 // Click fallback for mobile
-                 tool.addEventListener('click', () => {
-                     window.addElement(tool.dataset.type);
-                 });
-             });
-             
-             // Init Libraries
-             window.renderJsLibrary();
-             window.renderCssLibrary();
-             window.renderCssVariables();
+            document.getElementById('ai-manifest-run-btn')?.addEventListener('click', window.handleAiManifest);
+            document.getElementById('ai-img-gen-btn')?.addEventListener('click', window.handleAiImageGen);
+            document.getElementById('apply-css-btn')?.addEventListener('click', window.applyCustomCSS);
+            document.getElementById('apply-js-btn')?.addEventListener('click', window.applyCustomJS);
+            document.getElementById('toggle-sidebar-btn')?.addEventListener('click', () => {
+                document.getElementById('sidebar')?.classList.toggle('active');
+            });
+            document.getElementById('grid-toggle-btn')?.addEventListener('click', () => {
+                const grid = document.getElementById('grid-overlay');
+                if (grid) grid.style.display = grid.style.display === 'block' ? 'none' : 'block';
+            });
+            document.getElementById('undo-btn')?.addEventListener('click', () => window.undo());
+            document.getElementById('redo-btn')?.addEventListener('click', () => window.redo());
+            window.addEventListener('keydown', handleGlobalShortcut);
+
+            document.getElementById('new-btn')?.addEventListener('click', () => {
+                if (confirm('Reset current page to blank template?')) {
+                    window.flushPendingHistory();
+                    window.pages[window.activePageIndex].content = '';
+                    window.deselect();
+                    window.initCanvas('', { preserveHistory: false });
+                }
+            });
+            document.getElementById('export-btn')?.addEventListener('click', () => {
+                if (!iframeDoc) return;
+                const html = '<!DOCTYPE html>\n' + iframeDoc.documentElement.outerHTML;
+                const blob = new Blob([html], { type: 'text/html' });
+                const url = URL.createObjectURL(blob);
+                const a = document.createElement('a');
+                a.href = url;
+                a.download = window.pages?.[window.activePageIndex]?.name || 'index.html';
+                a.click();
+                URL.revokeObjectURL(url);
+                window.updateStatus('Exported HTML');
+            });
+
+            // Viewport size presets
+            const vpSizes = { 'vp-mobile': '375px', 'vp-tablet': '768px', 'vp-desktop': '1024px', 'vp-full': '100%' };
+            Object.entries(vpSizes).forEach(([id, width]) => {
+                document.getElementById(id)?.addEventListener('click', (e) => {
+                    document.querySelectorAll('.vp-btn').forEach(b => b.classList.remove('active'));
+                    e.currentTarget.classList.add('active');
+                    iframe.style.width = width;
+                });
+            });
+
+            // Tool dragging & click-to-add
+            document.querySelectorAll('.tool-item').forEach(tool => {
+                tool.addEventListener('dragstart', (e) => {
+                    e.dataTransfer.setData('type', tool.dataset.type);
+                });
+                tool.addEventListener('click', () => {
+                    window.addElement(tool.dataset.type);
+                });
+            });
+
+            // Init Libraries
+            window.renderJsLibrary();
+            window.renderCssLibrary();
+            window.renderCssVariables();
+            window.renderProperties();
         };
 
         // Boot
